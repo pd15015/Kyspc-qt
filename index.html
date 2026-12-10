@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KYSPC 날샘 묵상</title>
+  <meta name="description" content="코이노스영생장로교회 날샘 개인 묵상 — 오늘의 말씀과 설교 음성, 나의 묵상 기록" />
+  <meta name="theme-color" content="#2D5A43" />
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface-soft: #F3EDE3;
+      --text: #221F1B;
+      --muted: #6E665C;
+      --border: #E6DDD0;
+      --accent: #2D5A43;
+      --accent-soft: #E5EFE9;
+      --gold: #B08236;
+      --gold-soft: #F7EFE1;
+      --shadow: 0 2px 10px rgba(34, 31, 27, 0.05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #151412;
+        --surface: #1F1D1A;
+        --surface-soft: #2A2622;
+        --text: #F2EDE4;
+        --muted: #A69D90;
+        --border: #332E28;
+        --accent: #6EB48D;
+        --accent-soft: #1E3328;
+        --gold: #D6A654;
+        --gold-soft: #312718;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px;
+    }
+    .brand { min-width: 0; }
+    .eyebrow {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      color: var(--accent); text-transform: uppercase;
+    }
+    h1 {
+      margin: 2px 0 0; font-family: 'Hahmlet', Georgia, serif;
+      font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .btn-ghost {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-ghost.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+
+    /* Date strip */
+    .date-strip {
+      display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px;
+      scrollbar-width: none; min-width: 0;
+    }
+    .date-strip::-webkit-scrollbar { display: none; }
+    .day-pill {
+      flex: 0 0 auto; min-width: 58px;
+      padding: 9px 10px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: transform 0.12s ease;
+      font-family: inherit;
+    }
+    .day-pill:active { transform: scale(0.96); }
+    .day-pill.selected {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .day-pill .dow { font-size: 11px; opacity: 0.78; }
+    .day-pill .dom { font-size: 15px; font-weight: 700; }
+    .day-pill .dot {
+      width: 6px; height: 6px; border-radius: 50%; margin-top: 2px;
+      background: transparent;
+    }
+    .day-pill.done .dot { background: var(--gold); }
+    .day-pill.selected.done .dot { background: #FFE082; }
+
+    /* Cards */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-label {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Audio player */
+    .audio-card {
+      background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+    }
+    .audio-top {
+      display: flex; align-items: center; gap: 14px;
+    }
+    .play-btn {
+      width: 48px; height: 48px; border-radius: 50%; border: none;
+      background: var(--accent); color: #fff; flex-shrink: 0;
+      display: grid; place-items: center; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(45, 90, 67, 0.25);
+    }
+    .play-btn svg { width: 20px; height: 20px; fill: currentColor; }
+    .play-btn:disabled { opacity: 0.45; box-shadow: none; cursor: default; }
+    .audio-meta { min-width: 0; flex: 1; }
+    .audio-title {
+      font-size: 15px; font-weight: 700; margin: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .audio-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .speed-btn {
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); border-radius: 10px; padding: 5px 9px;
+      font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+    .scrubber-row {
+      display: flex; align-items: center; gap: 10px; margin-top: 14px;
+    }
+    .time-txt {
+      font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+      min-width: 36px;
+    }
+    input[type="range"] {
+      flex: 1; accent-color: var(--accent); cursor: pointer; height: 4px;
+    }
+    .drive-badge {
+      display: inline-block; margin-top: 10px; padding: 3px 8px;
+      border-radius: 6px; background: var(--surface-soft);
+      font-size: 11px; color: var(--muted);
+    }
+    .drive-badge a { color: var(--accent); font-weight: 700; text-decoration: none; }
+    .fallback-row {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .mini-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .mini-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    #driveWrap { margin-top: 12px; display: none; }
+    #driveWrap iframe {
+      width: 100%; height: 140px; border: 0; border-radius: 12px;
+      background: var(--surface-soft);
+    }
+    .audio-empty {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      background: var(--surface-soft); font-size: 13px; color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* Scripture */
+    .qt-title {
+      font-family: 'Hahmlet', Georgia, serif;
+      font-size: 20px; font-weight: 700; margin: 0 0 6px; line-height: 1.35;
+    }
+    .qt-ref {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      background: var(--gold-soft); color: var(--gold);
+      font-size: 12px; font-weight: 700; margin-bottom: 14px;
+    }
+    .verses {
+      font-family: 'Hahmlet', Georgia, serif;
+      font-size: 16px; line-height: 1.85; margin: 0;
+    }
+    .verse-line { margin-bottom: 8px; display: flex; gap: 8px; }
+    .v-num {
+      font-family: 'Pretendard', sans-serif;
+      font-size: 11px; font-weight: 700; color: var(--gold);
+      min-width: 16px; padding-top: 4px;
+    }
+    .questions {
+      margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border);
+    }
+    .q-item {
+      font-size: 14px; color: var(--text); margin: 6px 0;
+      padding-left: 12px; border-left: 3px solid var(--accent);
+    }
+
+    /* Journal */
+    textarea {
+      width: 100%; min-height: 130px; resize: vertical;
+      border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface-soft); color: var(--text);
+      padding: 12px; font-family: inherit; font-size: 15px; line-height: 1.6;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--accent); background: var(--surface); }
+    .note-actions {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-top: 12px;
+    }
+    .save-status { font-size: 12px; color: var(--muted); }
+    .done-btn {
+      border: none; border-radius: 12px; padding: 10px 16px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      background: var(--surface-soft); color: var(--text);
+      transition: all 0.15s ease; font-family: inherit;
+    }
+    .done-btn.checked {
+      background: var(--accent); color: #fff;
+    }
+
+    /* Archive view */
+    .archive-item {
+      padding: 14px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--surface); margin-bottom: 10px; cursor: pointer;
+    }
+    .archive-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; font-size: 13px; font-weight: 700; margin-bottom: 6px;
+    }
+    .archive-body {
+      font-size: 14px; color: var(--muted); white-space: pre-wrap;
+    }
+    #errorMsg { white-space: pre-line; }
+    .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
+    .footer {
+      text-align: center; font-size: 11px; color: var(--muted);
+      margin-top: 18px; line-height: 1.7;
+    }
+    .footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .skeleton {
+      height: 92px; border-radius: 18px; margin-bottom: 14px;
+      background: linear-gradient(90deg, var(--surface-soft) 25%, var(--surface) 50%, var(--surface-soft) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="eyebrow" id="eyebrow">KYSPC · 2027 날샘 개인 묵상</div>
+        <h1>오늘의 말씀과 설교</h1>
+      </div>
+      <button id="toggleArchive" class="btn-ghost">내 묵상 노트</button>
+    </header>
+
+    <div id="loadingView">
+      <div class="skeleton"></div>
+      <div class="skeleton" style="height:150px;"></div>
+      <div class="skeleton" style="height:210px;"></div>
+    </div>
+
+    <div id="errorView" style="display:none;">
+      <div class="card">
+        <div class="card-label"><span>⚠️ 불러오지 못했어요</span></div>
+        <div id="errorMsg" style="font-size:14px;color:var(--muted);"></div>
+        <div style="margin-top:12px;">
+          <button id="retryBtn" class="mini-btn primary">다시 시도</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mainView" style="display:none;">
+      <div id="dateStrip" class="date-strip"></div>
+
+      <section class="card audio-card">
+        <div class="card-label">
+          <span>🎧 오늘의 설교 음성</span>
+          <span id="audioDateTag"></span>
+        </div>
+        <div class="audio-top">
+          <button id="playBtn" class="play-btn" aria-label="재생/일시정지">
+            <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <div class="audio-meta">
+            <p id="sermonTitle" class="audio-title"></p>
+            <div id="audioSub" class="audio-sub"></div>
+          </div>
+          <button id="speedBtn" class="speed-btn">1.0x</button>
+        </div>
+        <div class="scrubber-row">
+          <span id="curTime" class="time-txt">0:00</span>
+          <input id="seekBar" type="range" min="0" max="100" value="0" />
+          <span id="durTime" class="time-txt" style="text-align:right;">0:00</span>
+        </div>
+        <div id="audioEmpty" class="audio-empty" style="display:none;"></div>
+        <div class="fallback-row">
+          <button id="driveBtn" class="mini-btn" style="display:none;">Drive 플레이어로 열기</button>
+          <span id="downloadLink" style="display:none;"></span>
+        </div>
+        <div id="driveWrap"><iframe id="driveFrame" allow="autoplay; encrypted-media" title="설교 음성 드라이브 플레이어"></iframe></div>
+        <span class="drive-badge" id="driveBadge">Google Drive 연동 시 해당 날짜 .mp3 파일이 자동 연결됩니다</span>
+        <audio id="audioEl" preload="metadata"></audio>
+      </section>
+
+      <section class="card">
+        <div class="card-label">
+          <span>📖 오늘의 본문</span>
+          <span id="qtBookTag">날마다 솟는 샘물</span>
+        </div>
+        <h2 id="qtTitle" class="qt-title"></h2>
+        <span id="qtRef" class="qt-ref"></span>
+        <div id="verses" class="verses"></div>
+        <div class="questions">
+          <div class="card-label" style="margin-bottom:6px;">묵상 질문</div>
+          <div id="questions"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-label">
+          <span>✍️ 나의 묵상 기록</span>
+          <span id="saveStatus" class="save-status">자동 저장됨</span>
+        </div>
+        <textarea id="noteInput" placeholder="오늘 말씀에서 마음에 닿은 구절이나 기도를 적어보세요..."></textarea>
+        <div class="note-actions">
+          <span id="streakInfo" class="save-status"></span>
+          <button id="doneBtn" class="done-btn">묵상 완료 체크</button>
+        </div>
+      </section>
+
+      <div class="footer" id="footer"></div>
+    </div>
+
+    <div id="archiveView" style="display:none;"></div>
+  </div>
+
+  <script>
+    var API_URL = 'https://script.google.com/macros/s/AKfycbxkFwQuIu40hHgkooojK-wKchpWXSZMr-o_RZn1PbbqIUmN0LVYBHBlvuu3QpIJXw/exec?api=qt';
+
+    var DAYS = [];
+    var META = { churchName: '코이노스영생장로교회', folderUrl: '', folderId: '' };
+    var selectedDate = '';
+    var showingArchive = false;
+    var speeds = [1.0, 1.25, 1.5];
+    var speedIdx = 0;
+    var memStore = {};
+
+    var dateStrip = document.getElementById('dateStrip');
+    var audioEl = document.getElementById('audioEl');
+    var playBtn = document.getElementById('playBtn');
+    var playIcon = document.getElementById('playIcon');
+    var speedBtn = document.getElementById('speedBtn');
+    var seekBar = document.getElementById('seekBar');
+    var curTime = document.getElementById('curTime');
+    var durTime = document.getElementById('durTime');
+    var noteInput = document.getElementById('noteInput');
+    var saveStatus = document.getElementById('saveStatus');
+    var doneBtn = document.getElementById('doneBtn');
+    var streakInfo = document.getElementById('streakInfo');
+    var mainView = document.getElementById('mainView');
+    var archiveView = document.getElementById('archiveView');
+    var toggleArchive = document.getElementById('toggleArchive');
+    var loadingView = document.getElementById('loadingView');
+    var errorView = document.getElementById('errorView');
+    var driveWrap = document.getElementById('driveWrap');
+    var driveFrame = document.getElementById('driveFrame');
+    var driveBtn = document.getElementById('driveBtn');
+    var audioEmpty = document.getElementById('audioEmpty');
+    var downloadLink = document.getElementById('downloadLink');
+
+    /* ---- 저장소 (localStorage, 막힌 환경은 메모리로) ---- */
+    function storeGet(key) {
+      try { return window.localStorage.getItem(key); }
+      catch (e) { return memStore.hasOwnProperty(key) ? memStore[key] : null; }
+    }
+    function storeSet(key, value) {
+      try { window.localStorage.setItem(key, value); }
+      catch (e) { memStore[key] = value; }
+    }
+    function storeDel(key) {
+      try { window.localStorage.removeItem(key); }
+      catch (e) { delete memStore[key]; }
+    }
+
+    function fmt(sec) {
+      if (!isFinite(sec) || sec < 0) return '0:00';
+      var m = Math.floor(sec / 60);
+      var s = Math.floor(sec % 60);
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function isDone(date) { return storeGet('qt_done_' + date) === '1'; }
+
+    /* ---- 데이터 불러오기 (구글 시트 JSON API) ---- */
+    function boot() {
+      loadingView.style.display = 'block';
+      errorView.style.display = 'none';
+      mainView.style.display = 'none';
+      archiveView.style.display = 'none';
+      showingArchive = false;
+      toggleArchive.classList.remove('active');
+      toggleArchive.textContent = '내 묵상 노트';
+
+      // 구글 쿠키는 보내지 않는다(credentials: omit) — 계정 로그인 충돌 없이 데이터만 받는다.
+      fetch(API_URL + '&_=' + Date.now(), {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store'
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error('서버 응답 ' + res.status);
+          return res.json();
+        })
+        .then(function (data) {
+          if (data && data.ok === false) {
+            throw new Error(data.error ? String(data.error) : '시트 데이터를 읽지 못했습니다.');
+          }
+          onData(data);
+        })
+        .catch(function (err) {
+          if (!navigator.onLine) {
+            showError('인터넷 연결이 끊겨 있어요.\n연결을 확인하고 다시 시도해 주세요.');
+            return;
+          }
+          showError('말씀 데이터를 불러오지 못했어요.\n' + ((err && err.message) ? err.message : '알 수 없는 오류') +
+            '\n\n잠시 뒤 [다시 시도]를 눌러 주세요.');
+        });
+    }
+
+    function onData(data) {
+      if (!data || !data.ok || !data.days || !data.days.length) {
+        showError('QT 시트에 날짜별 본문이 없습니다. 시트의 QT 탭을 확인해 주세요.');
+        return;
+      }
+      DAYS = data.days;
+      META = {
+        churchName: data.churchName || '코이노스영생장로교회',
+        folderUrl: data.folderUrl || '',
+        folderId: data.folderId || ''
+      };
+      document.getElementById('eyebrow').textContent = 'KYSPC · ' + (DAYS[0].date.substring(0, 4)) + ' 날샘 개인 묵상';
+
+      var today = todayKey();
+      selectedDate = DAYS[0].date;
+      for (var i = 0; i < DAYS.length; i++) {
+        if (DAYS[i].date === today) { selectedDate = today; break; }
+      }
+      loadingView.style.display = 'none';
+      mainView.style.display = 'block';
+      renderFooter(data.serverTime);
+      renderDay();
+    }
+
+    function todayKey() {
+      var d = new Date();
+      var m = ('0' + (d.getMonth() + 1)).slice(-2);
+      var day = ('0' + d.getDate()).slice(-2);
+      return d.getFullYear() + '-' + m + '-' + day;
+    }
+
+    function showError(msg) {
+      loadingView.style.display = 'none';
+      mainView.style.display = 'none';
+      errorView.style.display = 'block';
+      document.getElementById('errorMsg').textContent = msg || '알 수 없는 오류가 발생했습니다.';
+    }
+
+    function renderFooter(serverTime) {
+      var parts = [];
+      parts.push(esc(META.churchName));
+      if (META.folderUrl) {
+        parts.push('<a href="' + esc(META.folderUrl) + '" target="_blank" rel="noopener">설교 음성 폴더 열기</a>');
+      }
+      if (serverTime) parts.push('업데이트 ' + esc(serverTime));
+      document.getElementById('footer').innerHTML = parts.join(' · ');
+    }
+
+    /* ---- 날짜 스트립 ---- */
+    function renderStrip() {
+      dateStrip.innerHTML = '';
+      var doneCount = 0;
+      for (var i = 0; i < DAYS.length; i++) {
+        var d = DAYS[i];
+        var done = isDone(d.date);
+        if (done) doneCount++;
+        var btn = document.createElement('button');
+        btn.className = 'day-pill' + (d.date === selectedDate ? ' selected' : '') + (done ? ' done' : '');
+        btn.innerHTML = '<span class="dow">' + esc(d.dow) + '</span><span class="dom">' + esc(d.label) +
+          '</span><span class="dot"></span>';
+        btn.onclick = (function (date) {
+          return function () { selectedDate = date; renderDay(); };
+        })(d.date);
+        dateStrip.appendChild(btn);
+      }
+      streakInfo.textContent = '이번 주 완료 ' + doneCount + '/' + DAYS.length + '일';
+    }
+
+    /* ---- 하루 화면 ---- */
+    function renderDay() {
+      var day = findDay(selectedDate) || DAYS[0];
+      selectedDate = day.date;
+
+      document.getElementById('audioDateTag').textContent = day.date;
+      document.getElementById('sermonTitle').textContent = day.sermon || '설교 제목 없음';
+      document.getElementById('audioSub').textContent = META.churchName + ' · ' + day.ref;
+      document.getElementById('qtTitle').textContent = day.title;
+      document.getElementById('qtRef').textContent = day.ref;
+
+      var versesEl = document.getElementById('verses');
+      versesEl.innerHTML = (day.verses || []).map(function (v) {
+        return '<div class="verse-line"><span class="v-num">' + esc(v[0]) + '</span><span>' + esc(v[1]) + '</span></div>';
+      }).join('');
+
+      var qEl = document.getElementById('questions');
+      qEl.innerHTML = (day.questions || []).map(function (q) {
+        return '<div class="q-item">' + esc(q) + '</div>';
+      }).join('');
+
+      loadAudio(day);
+
+      var note = storeGet('qt_note_' + day.date) || '';
+      noteInput.value = note;
+      saveStatus.textContent = note ? '저장된 묵상' : '작성 전';
+
+      var done = isDone(day.date);
+      doneBtn.className = 'done-btn' + (done ? ' checked' : '');
+      doneBtn.textContent = done ? '✓ 묵상 완료' : '묵상 완료 체크';
+
+      renderStrip();
+    }
+
+    function findDay(date) {
+      for (var i = 0; i < DAYS.length; i++) if (DAYS[i].date === date) return DAYS[i];
+      return null;
+    }
+
+    /* ---- 설교 음성 ---- */
+    function resetPlayer() {
+      try { audioEl.pause(); } catch (e) {}
+      audioEl.removeAttribute('src');
+      try { audioEl.load(); } catch (e) {}
+      speedIdx = 0;
+      audioEl.playbackRate = 1;
+      speedBtn.textContent = '1.0x';
+      seekBar.value = 0;
+      curTime.textContent = '0:00';
+      durTime.textContent = '0:00';
+      playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+      driveWrap.style.display = 'none';
+      driveFrame.removeAttribute('src');
+      driveBtn.style.display = 'none';
+      audioEmpty.style.display = 'none';
+      audioEmpty.innerHTML = '';
+      downloadLink.style.display = 'none';
+      downloadLink.innerHTML = '';
+      playBtn.disabled = false;
+    }
+
+    function loadAudio(day) {
+      resetPlayer();
+      var folderHint = META.folderUrl
+        ? ' <a href="' + esc(META.folderUrl) + '" target="_blank" rel="noopener">설교 음성 폴더</a>에 <b>' +
+          esc(day.date) + '.mp3</b> 파일을 올리면 이 화면에 자동으로 연결됩니다.'
+        : ' 설교 음성 폴더에 <b>' + esc(day.date) + '.mp3</b> 파일을 올리면 자동으로 연결됩니다.';
+
+      if (!day.audioUrl) {
+        playBtn.disabled = true;
+        audioEmpty.style.display = 'block';
+        audioEmpty.innerHTML = '이 날짜의 설교 음성이 아직 없어요.' + folderHint;
+        document.getElementById('driveBadge').textContent = 'Google Drive 설교 음성 폴더와 연동되어 있습니다';
+        return;
+      }
+
+      audioEl.src = day.audioUrl;
+      try { audioEl.load(); } catch (e) {}
+      document.getElementById('driveBadge').innerHTML =
+        'Google Drive · ' + esc(day.audioFileName) +
+        (META.folderUrl ? ' · <a href="' + esc(META.folderUrl) + '" target="_blank" rel="noopener">폴더 열기</a>' : '');
+      driveBtn.style.display = 'inline-block';
+      downloadLink.style.display = 'inline-block';
+      downloadLink.innerHTML = '<a class="mini-btn" style="text-decoration:none;display:inline-block;" href="' +
+        esc(day.audioUrl) + '" target="_blank" rel="noopener">음성 내려받기</a>';
+    }
+
+    function showDriveFallback(message) {
+      var day = findDay(selectedDate);
+      if (!day || !day.audioPreviewUrl) return;
+      driveFrame.src = day.audioPreviewUrl;
+      driveWrap.style.display = 'block';
+      if (message) {
+        audioEmpty.style.display = 'block';
+        audioEmpty.innerHTML = message;
+      }
+      driveBtn.style.display = 'none';
+    }
+
+    playBtn.addEventListener('click', function () {
+      if (!audioEl.getAttribute('src')) {
+        showDriveFallback('브라우저에서 바로 재생할 수 없어 드라이브 플레이어로 열었어요.');
+        return;
+      }
+      if (audioEl.paused) {
+        audioEl.play().catch(function () {
+          showDriveFallback('자동 재생이 막혀 있어요. 아래 Drive 플레이어에서 재생해 주세요.');
+        });
+      } else {
+        audioEl.pause();
+      }
+    });
+
+    driveBtn.addEventListener('click', function () {
+      showDriveFallback('Drive 플레이어에서 재생 중이에요.');
+      driveWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    audioEl.addEventListener('play', function () {
+      playIcon.innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+      audioEmpty.style.display = 'none';
+    });
+    audioEl.addEventListener('pause', function () {
+      playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+    });
+    audioEl.addEventListener('ended', function () {
+      playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+    });
+    audioEl.addEventListener('loadedmetadata', function () {
+      durTime.textContent = fmt(audioEl.duration);
+    });
+    audioEl.addEventListener('timeupdate', function () {
+      curTime.textContent = fmt(audioEl.currentTime);
+      if (audioEl.duration) seekBar.value = (audioEl.currentTime / audioEl.duration) * 100;
+    });
+    audioEl.addEventListener('error', function () {
+      if (!audioEl.getAttribute('src')) return;
+      playBtn.disabled = true;
+      showDriveFallback('이 브라우저에서는 음성을 바로 재생할 수 없어 Drive 플레이어로 연결했어요.');
+    });
+
+    seekBar.addEventListener('input', function () {
+      if (audioEl.duration) audioEl.currentTime = (seekBar.value / 100) * audioEl.duration;
+    });
+
+    speedBtn.addEventListener('click', function () {
+      speedIdx = (speedIdx + 1) % speeds.length;
+      audioEl.playbackRate = speeds[speedIdx];
+      speedBtn.textContent = speeds[speedIdx] + 'x';
+    });
+
+    /* ---- 묵상 노트 ---- */
+    noteInput.addEventListener('input', function () {
+      storeSet('qt_note_' + selectedDate, noteInput.value);
+      saveStatus.textContent = '저장됨';
+    });
+
+    doneBtn.addEventListener('click', function () {
+      var next = !isDone(selectedDate);
+      if (next) storeSet('qt_done_' + selectedDate, '1');
+      else storeDel('qt_done_' + selectedDate);
+      renderDay();
+    });
+
+    toggleArchive.addEventListener('click', function () {
+      showingArchive = !showingArchive;
+      toggleArchive.classList.toggle('active', showingArchive);
+      toggleArchive.textContent = showingArchive ? '오늘 말씀' : '내 묵상 노트';
+      mainView.style.display = showingArchive ? 'none' : 'block';
+      archiveView.style.display = showingArchive ? 'block' : 'none';
+      if (showingArchive) renderArchive();
+    });
+
+    function renderArchive() {
+      var items = [];
+      for (var i = 0; i < DAYS.length; i++) {
+        var d = DAYS[i];
+        var note = (storeGet('qt_note_' + d.date) || '').replace(/^\s+|\s+$/g, '');
+        var done = isDone(d.date);
+        if (note || done) items.push({ day: d, note: note, done: done });
+      }
+      if (!items.length) {
+        archiveView.innerHTML = '<div class="empty">아직 작성한 묵상 노트가 없어요.<br>오늘 말씀 아래에 한 줄 남겨보세요.</div>';
+        return;
+      }
+      archiveView.innerHTML = items.map(function (x) {
+        return '<div class="archive-item" data-date="' + esc(x.day.date) + '">' +
+          '<div class="archive-head"><span>' + esc(x.day.date) + ' · ' + esc(x.day.title) +
+          ' (' + esc(x.day.ref) + ')</span><span>' + (x.done ? '✓ 완료' : '') + '</span></div>' +
+          '<div class="archive-body">' + esc(x.note || '(묵상 완료 체크만 기록됨)') + '</div></div>';
+      }).join('');
+      var nodes = archiveView.querySelectorAll('.archive-item');
+      for (var k = 0; k < nodes.length; k++) {
+        nodes[k].onclick = function () {
+          selectedDate = this.getAttribute('data-date');
+          showingArchive = false;
+          toggleArchive.classList.remove('active');
+          toggleArchive.textContent = '내 묵상 노트';
+          mainView.style.display = 'block';
+          archiveView.style.display = 'none';
+          renderDay();
+        };
+      }
+    }
+
+    document.getElementById('retryBtn').addEventListener('click', boot);
+
+    boot();
+  </script>
+</body>
+</html>
