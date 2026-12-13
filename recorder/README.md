@@ -16,13 +16,16 @@
    예: `C:\KYSPC\KYSPC-Sermon-Recorder`
    (폴더째 옮겨도 되고, 경로에 한글이 있어도 됩니다. 옮긴 뒤에는 바탕화면 바로가기를 다시 만들어 주세요.)
 2. **`install.bat` 을 더블클릭** 합니다.
+   - 진짜 Python 3(3.9 이상, tkinter 포함)이 있는지 **실제로 실행해 보고** 판단합니다.
+     Windows 스토어의 가짜 `python`(Microsoft\WindowsApps 별칭)에는 속지 않습니다.
    - Python 3.12 와 ffmpeg 가 없으면 `winget` 으로 자동 설치합니다(인터넷 필요, 5~10분).
    - "이 앱이 변경하도록 허용" 창이 뜨면 **예**.
    - 마지막에 바탕화면에 **`KYSPC 설교 녹음기`** 바로가기를 만들어 줍니다.
 3. 바탕화면의 바로가기를 더블클릭하면 프로그램이 열립니다. (검은 콘솔 창은 뜨지 않습니다)
 
-> 콘솔 창이 잠깐 떴다 사라지면 Python 설치 직후 PATH 가 아직 반영되지 않은 경우입니다.
-> PC를 한 번 재부팅하거나 `run.bat` 을 다시 실행해 보세요.
+> `python` 명령이 바로 인식되지 않아도 괜찮습니다. `run.bat` 은 PATH 대신
+> `%LOCALAPPDATA%\Programs\Python\Python3*`, `%ProgramFiles%\Python3*` 폴더에서
+> `pythonw.exe` 를 직접 찾아 실행합니다. 그래도 안 되면 PC를 한 번 재부팅해 보세요.
 
 ## 2. 첫 설정 (3가지)
 
@@ -69,6 +72,8 @@ mp3가 아니거나 32MB보다 크면 자동으로 64kbps 모노 mp3로 변환�
 
 | 증상 | 해결 |
 |---|---|
+| `Python 을 찾지 못했습니다` | `install.bat` 을 다시 실행하세요(스토어 가짜 `python` 은 자동으로 걸러냅니다). 그래도 안 되면 https://www.python.org/downloads/windows/ 에서 Python 3.12 를 설치하면서 **[Add python.exe to PATH]** 를 체크한 뒤 다시 실행하세요. |
+| `install.bat` 창이 잠깐 떴다 사라짐 | ZIP 을 **압축 풀기** 한 폴더에서 실행했는지 확인. 인터넷에서 받은 파일이 막혔다면 `install.bat` 우클릭 → [속성] → **[차단 해제]** 체크 → [확인] 후 다시 실행. |
 | `ffmpeg 를 찾을 수 없습니다` | `install.bat` 다시 실행. 사내망에서 winget이 막히면 https://www.gyan.dev/ffmpeg/builds/ 에서 받아 `bin\ffmpeg.exe` 를 이 폴더에 넣어 주세요. |
 | 입력 장치 목록이 비어 있음 | USB 오디오/믹서 연결 확인. Windows 설정 → 시스템 → 소리 → 입력 에서 장치가 보이는지 확인. 다른 프로그램(통역 앱 등)이 그 장치를 쓰고 있으면 끄기. |
 | 녹음은 되는데 소리가 없음 | `입력 테스트` 로 레벨 확인(평균 -45dB 이하면 무음). 믹서의 USB/라인 출력과 PC 입력 선택을 확인. |
