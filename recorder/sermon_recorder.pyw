@@ -2112,7 +2112,7 @@ var TOKEN="__TOKEN__";
 function $(s){return document.querySelector(s)}
 function $$(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
 var S={state:null, at:0, tab:"record", dirty:false, uploadPct:null,
-       devicesKey:"", logKey:"", pinSet:false, lastTestAt:0, online:true,
+       devicesKey:null, logKey:"", pinSet:false, lastTestAt:0, online:true,
        logPinned:true};
 
 function apiGet(path){
