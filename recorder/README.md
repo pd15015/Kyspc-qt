@@ -22,6 +22,9 @@
    - 진짜 Python 3(3.9 이상)이 있는지 **실제로 실행해 보고** 판단합니다.
      Windows 스토어의 가짜 `python`(Microsoft\WindowsApps 별칭)에는 속지 않습니다.
    - Python 3.12 와 ffmpeg 가 없으면 `winget` 으로 자동 설치합니다(인터넷 필요, 5~10분).
+   - `winget` 이 없거나 설치에 실패하면 ffmpeg 는 https://www.gyan.dev/ffmpeg/builds/ 에서
+     자동으로 내려받아(약 110MB, 1~5분) 이 폴더의 `bin\ffmpeg.exe` 로 넣습니다.
+     둘 다 안 되면 아래 안내대로 직접 넣으면 됩니다.
    - "이 앱이 변경하도록 허용" 창이 뜨면 **예**.
    - 마지막에 바탕화면에 **`KYSPC 설교 녹음기`** 바로가기를 만들어 줍니다.
 3. 바탕화면의 바로가기를 더블클릭하면 앱 창이 열립니다. (검은 콘솔 창은 뜨지 않습니다)
@@ -90,7 +93,7 @@ mp3가 아니거나 32MB보다 크면 자동으로 64kbps 모노 mp3로 변환�
 | `install.bat` 창이 잠깐 떴다 사라짐 | ZIP 을 **압축 풀기** 한 폴더에서 실행했는지 확인. 인터넷에서 받은 파일이 막혔다면 `install.bat` 우클릭 → [속성] → **[차단 해제]** 체크 → [확인] 후 다시 실행. |
 | 앱 창이 안 열림 | Edge 또는 Chrome 이 설치되어 있어야 합니다. 안 되면 브라우저 주소창에 `http://127.0.0.1:17823` 을 직접 입력하세요. |
 | 화면이 하얗게 나옴 | 창에서 **F5** 로 새로고침. 그래도 안 되면 창을 닫고 바탕화면 아이콘을 다시 누르세요. |
-| `ffmpeg 를 찾을 수 없습니다` | `install.bat` 다시 실행. 사내망에서 winget이 막히면 https://www.gyan.dev/ffmpeg/builds/ 에서 받아 `bin\ffmpeg.exe` 를 이 폴더에 넣어 주세요. |
+| `ffmpeg 를 찾을 수 없습니다` | `install.bat` 다시 실행하세요. winget 이 안 되면 gyan.dev 에서 자동으로 내려받아 `bin\ffmpeg.exe` 에 넣습니다. 인터넷이 막혀 자동 다운로드도 실패하면 https://www.gyan.dev/ffmpeg/builds/ 에서 받아 `bin\ffmpeg.exe` 를 이 폴더에 직접 넣어 주세요. |
 | 입력 장치 목록이 비어 있음 | USB 오디오/믹서 연결 확인. Windows 설정 → 시스템 → 소리 → 입력 에서 장치가 보이는지 확인. 다른 프로그램(통역 앱 등)이 그 장치를 쓰고 있으면 끄기. |
 | 녹음은 되는데 소리가 없음 | `🎚️ 입력 테스트 (5초)` 로 레벨 확인(평균 -45dB 이하면 무음). 믹서의 USB/라인 출력과 PC 입력 선택을 확인. |
 | 업로드 실패 | 파일은 `recordings` 에 남아 있습니다. 인터넷 확인 후 `📂 기존 파일 올리기` 로 그 파일을 선택. PIN이 바뀌었으면 `⚙️ 장치·설정` 에서 수정. |
@@ -105,7 +108,7 @@ mp3가 아니거나 32MB보다 크면 자동으로 64kbps 모노 mp3로 변환�
   - 실행하면 Edge/Chrome 을 `--app=` 모드(창 540×760)로 띄웁니다. 둘 다 없으면 기본 브라우저.
   - 녹음은 ffmpeg DirectShow → 64kbps 모노 MP3, 일시정지 구간은 이어 붙이기(concat)로 제외.
   - 화면과 서버는 0.6초마다 상태를 주고받습니다(타이머·음량 미터·로그).
-- `install.bat` — Python/ffmpeg 확인·설치 + 바탕화면 바로가기
+- `install.bat` — Python/ffmpeg 확인·설치(winget → 안 되면 자동 다운로드) + 바탕화면 바로가기
 - `run.bat` — 실행 런처
 - 서버: Google Apps Script `KYSPC 날샘 묵상` 의 `doPost` (PIN 확인 → 드라이브 저장 → 공유 설정 → QT 시트 반영)
 - 소스 저장소: https://github.com/pd15015/Kyspc-qt (`recorder/`)

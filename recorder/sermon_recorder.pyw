@@ -166,9 +166,10 @@ def _find_exe_under(base, exe):
 def find_ffmpeg():
     """ffmpeg 실행 파일을 찾는다(설치 폴더 → PATH → winget 폴더 순)."""
     exe = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
+    # install.bat 이 자동으로 내려받아 두는 bin\ffmpeg.exe 를 가장 먼저 쓴다.
     candidates = [
-        os.path.join(APP_DIR, exe),
         os.path.join(APP_DIR, "bin", exe),
+        os.path.join(APP_DIR, exe),
         os.path.join(APP_DIR, "ffmpeg", "bin", exe),
     ]
     which = shutil.which("ffmpeg")
