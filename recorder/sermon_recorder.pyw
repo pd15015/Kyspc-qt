@@ -1365,6 +1365,12 @@ class AppState(object):
             sch = dict(self.cfg.get("schedule") or {})
             rec = self.recorder
             auto = self.auto_mode
+        # SetThreadExecutionState 는 '부른 스레드' 기준이라, 오래 사는 이 스레드가
+        # 녹음 중인 동안 계속 절전 방지를 걸어 둔다(HTTP 스레드는 곧 끝난다).
+        if rec:
+            prevent_sleep()
+        else:
+            allow_sleep()
         if rec and auto:
             if not in_schedule_window(sch, now):
                 self.log("예약 종료 시각 — 자동 녹음을 마치고 업로드합니다.")
