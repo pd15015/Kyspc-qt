@@ -172,6 +172,10 @@
       width: 100%; height: 140px; border: 0; border-radius: 12px;
       background: var(--surface-soft);
     }
+    /* Drive 플레이어(또는 음성 없음)로 대체된 상태에서는 자체 재생 컨트롤을 감춘다 */
+    .audio-card.no-player .play-btn,
+    .audio-card.no-player .speed-btn,
+    .audio-card.no-player .scrubber-row { display: none; }
     .audio-empty {
       margin-top: 12px; padding: 12px; border-radius: 12px;
       background: var(--surface-soft); font-size: 13px; color: var(--muted);
@@ -379,6 +383,7 @@
     var toggleArchive = document.getElementById('toggleArchive');
     var loadingView = document.getElementById('loadingView');
     var errorView = document.getElementById('errorView');
+    var audioCard = document.querySelector('.audio-card');
     var driveWrap = document.getElementById('driveWrap');
     var driveFrame = document.getElementById('driveFrame');
     var driveBtn = document.getElementById('driveBtn');
@@ -563,6 +568,12 @@
     }
 
     /* ---- 설교 음성 ---- */
+    function setPlayerControls(enabled) {
+      audioCard.classList.toggle('no-player', !enabled);
+      playBtn.setAttribute('aria-hidden', enabled ? 'false' : 'true');
+      speedBtn.setAttribute('aria-hidden', enabled ? 'false' : 'true');
+    }
+
     function resetPlayer() {
       try { audioEl.pause(); } catch (e) {}
       audioEl.removeAttribute('src');
@@ -585,6 +596,7 @@
       downloadLink.style.display = 'none';
       downloadLink.innerHTML = '';
       playBtn.disabled = false;
+      setPlayerControls(true);
     }
 
     function loadAudio(day) {
@@ -596,6 +608,7 @@
 
       if (!day.audioUrl) {
         playBtn.disabled = true;
+        setPlayerControls(false);
         audioEmpty.style.display = 'block';
         audioEmpty.innerHTML = '이 날짜의 설교 음성이 아직 없어요.' + folderHint;
         document.getElementById('driveBadge').textContent = 'Google Drive 설교 음성 폴더와 연동되어 있습니다';
@@ -630,6 +643,7 @@
     function showDriveFallback(message) {
       var day = findDay(selectedDate);
       if (!day || !day.audioPreviewUrl) return;
+      setPlayerControls(false);
       driveFrame.src = day.audioPreviewUrl;
       var listenUrl = driveViewUrl(day);
       if (listenUrl && !listenBtn.getAttribute('href')) {
@@ -665,6 +679,7 @@
     });
 
     audioEl.addEventListener('play', function () {
+      setPlayerControls(true);
       playIcon.innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
       audioEmpty.style.display = 'none';
     });
