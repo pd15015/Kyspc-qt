@@ -159,9 +159,14 @@
     .mini-btn {
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
       border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 700;
-      cursor: pointer; font-family: inherit;
+      cursor: pointer; font-family: inherit; line-height: 1.35;
+      display: inline-block; text-decoration: none; white-space: nowrap;
     }
-    .mini-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .mini-btn.primary {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+      box-shadow: 0 1px 4px rgba(45, 90, 67, 0.22);
+    }
+    .mini-btn.primary:active { transform: translateY(1px); }
     #driveWrap { margin-top: 12px; display: none; }
     #driveWrap iframe {
       width: 100%; height: 140px; border: 0; border-radius: 12px;
@@ -304,8 +309,10 @@
         </div>
         <div id="audioEmpty" class="audio-empty" style="display:none;"></div>
         <div class="fallback-row">
+          <a id="listenBtn" class="mini-btn primary" style="display:none;" target="_blank" rel="noopener">🔊 새 창에서 바로 듣기</a>
           <button id="driveBtn" class="mini-btn" style="display:none;">Drive 플레이어로 열기</button>
           <span id="downloadLink" style="display:none;"></span>
+          <a id="chromeBtn" class="mini-btn" style="display:none;" href="intent://pd15015.github.io/Kyspc-qt/#Intent;scheme=https;package=com.android.chrome;end">🌐 Chrome으로 열기</a>
         </div>
         <div id="driveWrap"><iframe id="driveFrame" allow="autoplay; encrypted-media" title="설교 음성 드라이브 플레이어"></iframe></div>
         <span class="drive-badge" id="driveBadge">Google Drive 연동 시 해당 날짜 .mp3 파일이 자동 연결됩니다</span>
@@ -375,6 +382,12 @@
     var driveWrap = document.getElementById('driveWrap');
     var driveFrame = document.getElementById('driveFrame');
     var driveBtn = document.getElementById('driveBtn');
+    var listenBtn = document.getElementById('listenBtn');
+    var chromeBtn = document.getElementById('chromeBtn');
+    var IS_KAKAO_ANDROID =
+      /KAKAOTALK/i.test(navigator.userAgent) && /Android/i.test(navigator.userAgent);
+    var DRIVE_FALLBACK_MSG =
+      "이 브라우저에서는 음성을 바로 재생할 수 없어 Drive 플레이어로 연결했어요. 소리가 안 나면 위 '새 창에서 바로 듣기'를 눌러주세요.";
     var audioEmpty = document.getElementById('audioEmpty');
     var downloadLink = document.getElementById('downloadLink');
 
@@ -564,6 +577,9 @@
       driveWrap.style.display = 'none';
       driveFrame.removeAttribute('src');
       driveBtn.style.display = 'none';
+      listenBtn.style.display = 'none';
+      listenBtn.removeAttribute('href');
+      chromeBtn.style.display = 'none';
       audioEmpty.style.display = 'none';
       audioEmpty.innerHTML = '';
       downloadLink.style.display = 'none';
@@ -595,12 +611,32 @@
       downloadLink.style.display = 'inline-block';
       downloadLink.innerHTML = '<a class="mini-btn" style="text-decoration:none;display:inline-block;" href="' +
         esc(day.audioUrl) + '" target="_blank" rel="noopener">음성 내려받기</a>';
+
+      var listenUrl = driveViewUrl(day);
+      if (listenUrl) {
+        listenBtn.setAttribute('href', listenUrl);
+        listenBtn.style.display = 'inline-block';
+      }
+      if (IS_KAKAO_ANDROID) chromeBtn.style.display = 'inline-block';
+    }
+
+    function driveViewUrl(day) {
+      if (!day) return '';
+      if (day.audioFileId) return 'https://drive.google.com/file/d/' + day.audioFileId + '/view';
+      if (day.audioPreviewUrl) return day.audioPreviewUrl.replace('/preview', '/view');
+      return '';
     }
 
     function showDriveFallback(message) {
       var day = findDay(selectedDate);
       if (!day || !day.audioPreviewUrl) return;
       driveFrame.src = day.audioPreviewUrl;
+      var listenUrl = driveViewUrl(day);
+      if (listenUrl && !listenBtn.getAttribute('href')) {
+        listenBtn.setAttribute('href', listenUrl);
+        listenBtn.style.display = 'inline-block';
+      }
+      if (IS_KAKAO_ANDROID) chromeBtn.style.display = 'inline-block';
       driveWrap.style.display = 'block';
       if (message) {
         audioEmpty.style.display = 'block';
@@ -611,12 +647,12 @@
 
     playBtn.addEventListener('click', function () {
       if (!audioEl.getAttribute('src')) {
-        showDriveFallback('브라우저에서 바로 재생할 수 없어 드라이브 플레이어로 열었어요.');
+        showDriveFallback(DRIVE_FALLBACK_MSG);
         return;
       }
       if (audioEl.paused) {
         audioEl.play().catch(function () {
-          showDriveFallback('자동 재생이 막혀 있어요. 아래 Drive 플레이어에서 재생해 주세요.');
+          showDriveFallback(DRIVE_FALLBACK_MSG);
         });
       } else {
         audioEl.pause();
@@ -648,7 +684,13 @@
     audioEl.addEventListener('error', function () {
       if (!audioEl.getAttribute('src')) return;
       playBtn.disabled = true;
-      showDriveFallback('이 브라우저에서는 음성을 바로 재생할 수 없어 Drive 플레이어로 연결했어요.');
+      showDriveFallback(DRIVE_FALLBACK_MSG);
+    });
+
+    chromeBtn.addEventListener('click', function (e) {
+      // 카카오톡 안드로이드 인앱 브라우저는 intent:// 링크 이동을 location 으로 처리해야 열린다
+      e.preventDefault();
+      try { window.location.href = chromeBtn.getAttribute('href'); } catch (err) {}
     });
 
     seekBar.addEventListener('input', function () {
