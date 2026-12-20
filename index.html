@@ -53,6 +53,13 @@
       gap: 12px; margin-bottom: 14px;
     }
     .brand { min-width: 0; }
+    .brand-logo {
+      display: block; height: clamp(40px, 7.5vw, 48px); width: auto;
+      max-width: 100%; margin: 0 0 2px -4px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .brand-logo { filter: brightness(0) invert(1); opacity: 0.92; }
+    }
     .eyebrow {
       font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
       color: var(--accent); text-transform: uppercase;
@@ -266,6 +273,7 @@
   <div class="wrap">
     <header>
       <div class="brand">
+        <img class="brand-logo" src="assets/kyspc-logo.png" alt="코이노스영생장로교회 KYSPC" width="690" height="234">
         <div class="eyebrow" id="eyebrow">KYSPC · 2027 날샘 개인 묵상</div>
         <h1>오늘의 말씀과 설교</h1>
       </div>
