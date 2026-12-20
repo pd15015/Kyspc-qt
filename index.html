@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KYSPC 날샘 묵상</title>
-  <meta name="description" content="코이노스영생장로교회 날샘 개인 묵상 — 오늘의 말씀과 설교 음성, 나의 묵상 기록" />
+  <meta name="description" content="코이노스영생장로교회 날샘 묵상 — 오늘의 말씀과 설교 음성, 모두의 나눔" />
   <meta name="theme-color" content="#2D5A43" />
   <style>
     :root {
@@ -68,15 +68,6 @@
       margin: 2px 0 0; font-family: 'Hahmlet', Georgia, serif;
       font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
     }
-    .btn-ghost {
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 600;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
-    }
-    .btn-ghost.active {
-      background: var(--accent); color: #fff; border-color: var(--accent);
-    }
-
     /* Date strip */
     .date-strip {
       display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px;
@@ -102,8 +93,6 @@
       width: 6px; height: 6px; border-radius: 50%; margin-top: 2px;
       background: transparent;
     }
-    .day-pill.done .dot { background: var(--gold); }
-    .day-pill.selected.done .dot { background: #FFE082; }
 
     /* Cards */
     .card {
@@ -217,42 +206,99 @@
       padding-left: 12px; border-left: 3px solid var(--accent);
     }
 
-    /* Journal */
-    textarea {
-      width: 100%; min-height: 130px; resize: vertical;
+    /* 모두의 나눔 (공유 묵상 댓글) */
+    .share-date-tag { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .share-author {
+      width: 100%; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface-soft); color: var(--text);
+      padding: 10px 12px; font-family: inherit; font-size: 14px; font-weight: 600;
+      outline: none; margin-bottom: 8px;
+    }
+    .share-author:focus { border-color: var(--accent); background: var(--surface); }
+    .share-text {
+      width: 100%; min-height: 96px; resize: vertical; display: block;
       border: 1px solid var(--border); border-radius: 12px;
       background: var(--surface-soft); color: var(--text);
-      padding: 12px; font-family: inherit; font-size: 15px; line-height: 1.6;
+      padding: 12px; font-family: inherit; font-size: 15px; line-height: 1.65;
       outline: none;
     }
-    textarea:focus { border-color: var(--accent); background: var(--surface); }
-    .note-actions {
+    .share-text:focus { border-color: var(--accent); background: var(--surface); }
+    .share-actions {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; margin-top: 12px;
+      gap: 10px; margin-top: 10px;
     }
-    .save-status { font-size: 12px; color: var(--muted); }
-    .done-btn {
-      border: none; border-radius: 12px; padding: 10px 16px;
-      font-size: 14px; font-weight: 700; cursor: pointer;
-      background: var(--surface-soft); color: var(--text);
-      transition: all 0.15s ease; font-family: inherit;
+    .share-hint { font-size: 12px; color: var(--muted); line-height: 1.45; min-width: 0; }
+    .share-submit {
+      border: none; border-radius: 12px; padding: 10px 18px;
+      background: var(--gold); color: #fff; font-family: inherit;
+      font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(176, 130, 54, 0.28);
+      transition: transform 0.12s ease, opacity 0.15s ease;
     }
-    .done-btn.checked {
+    .share-submit:active { transform: translateY(1px); }
+    .share-submit:disabled { opacity: 0.6; cursor: default; box-shadow: none; }
+    @media (prefers-color-scheme: dark) { .share-submit { color: #1F1D1A; } }
+    .share-notice {
+      position: fixed; left: 50%; transform: translateX(-50%); z-index: 50;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      max-width: min(92vw, 620px); width: max-content;
+      padding: 10px 16px; border-radius: 12px;
       background: var(--accent); color: #fff;
+      font-size: 13px; line-height: 1.5; font-weight: 600;
+      box-shadow: 0 6px 20px rgba(34, 31, 27, 0.22);
     }
-
-    /* Archive view */
-    .archive-item {
-      padding: 14px; border-radius: 14px; border: 1px solid var(--border);
-      background: var(--surface); margin-bottom: 10px; cursor: pointer;
+    .share-notice.error { background: #A23B2A; color: #fff; }
+    .share-list { margin-top: 16px; padding-top: 2px; border-top: 1px dashed var(--border); }
+    .share-post {
+      border-left: 3px solid var(--accent);
+      padding: 2px 0 2px 14px;
+      margin-top: 20px;
     }
-    .archive-head {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 8px; font-size: 13px; font-weight: 700; margin-bottom: 6px;
+    .share-post:first-child { margin-top: 16px; }
+    .share-name { font-size: 14px; font-weight: 700; color: var(--accent); line-height: 1.4; word-break: break-word; }
+    .share-body {
+      font-size: 15px; line-height: 1.75; margin: 4px 0 2px;
+      white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
     }
-    .archive-body {
-      font-size: 14px; color: var(--muted); white-space: pre-wrap;
+    .share-replies { margin: 6px 0 0; }
+    .share-reply {
+      border-left: 2px solid var(--border);
+      padding: 1px 0 1px 12px; margin: 10px 0 0 2px;
     }
+    .share-reply .share-name { font-size: 13px; }
+    .share-reply .share-body { font-size: 14px; margin-top: 1px; }
+    .share-post-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--muted); border-radius: 999px; padding: 5px 13px;
+      font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+      line-height: 1.4; transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .pill-btn:active { transform: scale(0.97); }
+    .pill-btn.liked { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+    .reply-form { margin-top: 10px; }
+    .reply-form textarea {
+      width: 100%; min-height: 58px; resize: vertical; display: block;
+      border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface-soft); color: var(--text);
+      padding: 10px 12px; font-family: inherit; font-size: 14px; line-height: 1.55; outline: none;
+    }
+    .reply-form textarea:focus { border-color: var(--accent); background: var(--surface); }
+    .reply-form-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+    .reply-form-actions .hint { font-size: 11px; color: var(--muted); min-width: 0; }
+    .reply-form-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .reply-cancel {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      border-radius: 10px; padding: 8px 12px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .reply-submit {
+      border: none; border-radius: 10px; padding: 8px 14px;
+      background: var(--accent); color: #fff; font-family: inherit;
+      font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .reply-submit:disabled { opacity: 0.6; cursor: default; }
+    .share-empty { text-align: center; padding: 26px 10px 18px; color: var(--muted); font-size: 14px; line-height: 1.6; }
     #errorMsg { white-space: pre-line; }
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
     .footer {
@@ -274,10 +320,9 @@
     <header>
       <div class="brand">
         <img class="brand-logo" src="assets/kyspc-logo.png" alt="코이노스영생장로교회 KYSPC" width="690" height="234">
-        <div class="eyebrow" id="eyebrow">KYSPC · 2027 날샘 개인 묵상</div>
+        <div class="eyebrow" id="eyebrow">KYSPC · 2027 날샘 묵상</div>
         <h1>오늘의 말씀과 설교</h1>
       </div>
-      <button id="toggleArchive" class="btn-ghost">내 묵상 노트</button>
     </header>
 
     <div id="loadingView">
@@ -345,31 +390,35 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="card" id="shareCard">
         <div class="card-label">
-          <span>✍️ 나의 묵상 기록</span>
-          <span id="saveStatus" class="save-status">자동 저장됨</span>
+          <span>💬 모두의 나눔</span>
+          <span id="shareDateTag" class="share-date-tag"></span>
         </div>
-        <textarea id="noteInput" placeholder="오늘 말씀에서 마음에 닿은 구절이나 기도를 적어보세요..."></textarea>
-        <div class="note-actions">
-          <span id="streakInfo" class="save-status"></span>
-          <button id="doneBtn" class="done-btn">묵상 완료 체크</button>
+        <div class="share-compose">
+          <input id="shareAuthor" class="share-author" type="text" maxlength="30" placeholder="이름" autocomplete="name" aria-label="이름" />
+          <textarea id="shareText" class="share-text" maxlength="1000" placeholder="나누어 주세요..." aria-label="나눔 내용"></textarea>
+          <div class="share-actions">
+            <span class="share-hint">잠시 후 모두의 화면에 함께 올라가요</span>
+            <button id="shareSubmit" class="share-submit" type="button">나눔 올리기</button>
+          </div>
         </div>
+        <div id="shareList" class="share-list" aria-live="polite"></div>
       </section>
 
       <div class="footer" id="footer"></div>
     </div>
-
-    <div id="archiveView" style="display:none;"></div>
   </div>
 
+  <div id="shareNotice" class="share-notice" role="status" hidden></div>
+
   <script>
-    var API_URL = 'https://script.google.com/macros/s/AKfycbxkFwQuIu40hHgkooojK-wKchpWXSZMr-o_RZn1PbbqIUmN0LVYBHBlvuu3QpIJXw/exec?api=qt';
+    var API_BASE = 'https://script.google.com/macros/s/AKfycbxkFwQuIu40hHgkooojK-wKchpWXSZMr-o_RZn1PbbqIUmN0LVYBHBlvuu3QpIJXw/exec';
+    var API_URL = API_BASE + '?api=qt';
 
     var DAYS = [];
     var META = { churchName: '코이노스영생장로교회', folderUrl: '', folderId: '' };
     var selectedDate = '';
-    var showingArchive = false;
     var speeds = [1.0, 1.25, 1.5];
     var speedIdx = 0;
     var memStore = {};
@@ -382,13 +431,7 @@
     var seekBar = document.getElementById('seekBar');
     var curTime = document.getElementById('curTime');
     var durTime = document.getElementById('durTime');
-    var noteInput = document.getElementById('noteInput');
-    var saveStatus = document.getElementById('saveStatus');
-    var doneBtn = document.getElementById('doneBtn');
-    var streakInfo = document.getElementById('streakInfo');
     var mainView = document.getElementById('mainView');
-    var archiveView = document.getElementById('archiveView');
-    var toggleArchive = document.getElementById('toggleArchive');
     var loadingView = document.getElementById('loadingView');
     var errorView = document.getElementById('errorView');
     var audioCard = document.querySelector('.audio-card');
@@ -429,17 +472,13 @@
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
-    function isDone(date) { return storeGet('qt_done_' + date) === '1'; }
+
 
     /* ---- 데이터 불러오기 (구글 시트 JSON API) ---- */
     function boot() {
       loadingView.style.display = 'block';
       errorView.style.display = 'none';
       mainView.style.display = 'none';
-      archiveView.style.display = 'none';
-      showingArchive = false;
-      toggleArchive.classList.remove('active');
-      toggleArchive.textContent = '내 묵상 노트';
 
       // 구글 쿠키는 보내지 않는다(credentials: omit) — 계정 로그인 충돌 없이 데이터만 받는다.
       fetch(API_URL + '&_=' + Date.now(), {
@@ -479,7 +518,8 @@
         folderUrl: data.folderUrl || '',
         folderId: data.folderId || ''
       };
-      document.getElementById('eyebrow').textContent = 'KYSPC · ' + (DAYS[0].date.substring(0, 4)) + ' 날샘 개인 묵상';
+      document.getElementById('eyebrow').textContent = 'KYSPC · ' + (DAYS[0].date.substring(0, 4)) + ' 날샘 묵상';
+      shareAuthor.value = storeGet('qt_share_author') || '';
 
       var today = todayKey();
       selectedDate = DAYS[0].date;
@@ -519,21 +559,16 @@
     /* ---- 날짜 스트립 ---- */
     function renderStrip() {
       dateStrip.innerHTML = '';
-      var doneCount = 0;
       for (var i = 0; i < DAYS.length; i++) {
         var d = DAYS[i];
-        var done = isDone(d.date);
-        if (done) doneCount++;
         var btn = document.createElement('button');
-        btn.className = 'day-pill' + (d.date === selectedDate ? ' selected' : '') + (done ? ' done' : '');
-        btn.innerHTML = '<span class="dow">' + esc(d.dow) + '</span><span class="dom">' + esc(d.label) +
-          '</span><span class="dot"></span>';
+        btn.className = 'day-pill' + (d.date === selectedDate ? ' selected' : '');
+        btn.innerHTML = '<span class="dow">' + esc(d.dow) + '</span><span class="dom">' + esc(d.label) + '</span>';
         btn.onclick = (function (date) {
           return function () { selectedDate = date; renderDay(); };
         })(d.date);
         dateStrip.appendChild(btn);
       }
-      streakInfo.textContent = '이번 주 완료 ' + doneCount + '/' + DAYS.length + '일';
     }
 
     /* ---- 하루 화면 ---- */
@@ -558,16 +593,8 @@
       }).join('');
 
       loadAudio(day);
-
-      var note = storeGet('qt_note_' + day.date) || '';
-      noteInput.value = note;
-      saveStatus.textContent = note ? '저장된 묵상' : '작성 전';
-
-      var done = isDone(day.date);
-      doneBtn.className = 'done-btn' + (done ? ' checked' : '');
-      doneBtn.textContent = done ? '✓ 묵상 완료' : '묵상 완료 체크';
-
       renderStrip();
+      loadSharing(day.date);
     }
 
     function findDay(date) {
@@ -726,59 +753,399 @@
       speedBtn.textContent = speeds[speedIdx] + 'x';
     });
 
-    /* ---- 묵상 노트 ---- */
-    noteInput.addEventListener('input', function () {
-      storeSet('qt_note_' + selectedDate, noteInput.value);
-      saveStatus.textContent = '저장됨';
-    });
+    /* ---- 모두의 나눔 (공유 묵상 댓글) ---- */
+    var shareAuthor = document.getElementById('shareAuthor');
+    var shareText = document.getElementById('shareText');
+    var shareSubmit = document.getElementById('shareSubmit');
+    var shareList = document.getElementById('shareList');
+    var shareNotice = document.getElementById('shareNotice');
+    var shareDateTag = document.getElementById('shareDateTag');
+    var sharingDate = '';
+    var sharingItems = [];
+    var sharingLoading = false;
+    var sharingError = '';
+    var sharingSubmitting = false;
+    var openReplyId = '';
+    var replyDraft = '';
+    var replyBusyId = '';
+    var shareNoticeTimer = null;
 
-    doneBtn.addEventListener('click', function () {
-      var next = !isDone(selectedDate);
-      if (next) storeSet('qt_done_' + selectedDate, '1');
-      else storeDel('qt_done_' + selectedDate);
-      renderDay();
-    });
+    function errText(err) {
+      return (err && err.message) ? String(err.message) : '알 수 없는 오류';
+    }
 
-    toggleArchive.addEventListener('click', function () {
-      showingArchive = !showingArchive;
-      toggleArchive.classList.toggle('active', showingArchive);
-      toggleArchive.textContent = showingArchive ? '오늘 말씀' : '내 묵상 노트';
-      mainView.style.display = showingArchive ? 'none' : 'block';
-      archiveView.style.display = showingArchive ? 'block' : 'none';
-      if (showingArchive) renderArchive();
-    });
-
-    function renderArchive() {
-      var items = [];
-      for (var i = 0; i < DAYS.length; i++) {
-        var d = DAYS[i];
-        var note = (storeGet('qt_note_' + d.date) || '').replace(/^\s+|\s+$/g, '');
-        var done = isDone(d.date);
-        if (note || done) items.push({ day: d, note: note, done: done });
+    function getLiked() {
+      try {
+        var arr = JSON.parse(storeGet('qt_share_liked') || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { return []; }
+    }
+    function saveLiked(arr) {
+      storeSet('qt_share_liked', JSON.stringify(arr.slice(-500)));
+    }
+    function findShareItem(id) {
+      for (var i = 0; i < sharingItems.length; i++) {
+        if (sharingItems[i].id === id) return sharingItems[i];
       }
-      if (!items.length) {
-        archiveView.innerHTML = '<div class="empty">아직 작성한 묵상 노트가 없어요.<br>오늘 말씀 아래에 한 줄 남겨보세요.</div>';
+      return null;
+    }
+
+    function showShareNotice(msg, isError) {
+      if (!shareNotice) return;
+      shareNotice.textContent = msg;
+      shareNotice.className = 'share-notice' + (isError ? ' error' : '');
+      shareNotice.hidden = false;
+      if (shareNoticeTimer) clearTimeout(shareNoticeTimer);
+      shareNoticeTimer = setTimeout(function () { hideShareNotice(); }, isError ? 6000 : 3000);
+    }
+    function hideShareNotice() {
+      if (!shareNotice) return;
+      shareNotice.hidden = true;
+      shareNotice.textContent = '';
+    }
+
+    function postAction(payload) {
+      return new Promise(function (resolve, reject) {
+        var done = false;
+        var timer = setTimeout(function () {
+          if (done) return;
+          done = true;
+          reject(new Error('응답이 늦어지고 있어요. 잠시 뒤 새로고침해 확인해 주세요.'));
+        }, 25000);
+        fetch(API_BASE, {
+          method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          if (!res.ok) throw new Error('서버 응답 ' + res.status);
+          return res.json();
+        }).then(function (data) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          if (data && data.ok === false) {
+            reject(new Error(data.error ? String(data.error) : '요청을 처리하지 못했습니다.'));
+            return;
+          }
+          resolve(data);
+        }).catch(function (err) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          reject(err);
+        });
+      });
+    }
+
+    function fetchJson(url, timeoutMs) {
+      return new Promise(function (resolve, reject) {
+        var done = false;
+        var timer = setTimeout(function () {
+          if (done) return;
+          done = true;
+          reject(new Error('시간 초과'));
+        }, timeoutMs || 15000);
+        fetch(url, { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('서버 응답 ' + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            resolve(data);
+          })
+          .catch(function (err) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            reject(err);
+          });
+      });
+    }
+
+    function jsonpJson(url, timeoutMs) {
+      return new Promise(function (resolve, reject) {
+        var cb = '__qtShareCb' + Date.now() + Math.floor(Math.random() * 10000);
+        var s = document.createElement('script');
+        var done = false;
+        var timer = setTimeout(function () { cleanup(); reject(new Error('시간 초과')); }, timeoutMs || 15000);
+        function cleanup() {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+          if (s.parentNode) s.parentNode.removeChild(s);
+        }
+        window[cb] = function (data) { cleanup(); resolve(data); };
+        s.onerror = function () { cleanup(); reject(new Error('연결 실패')); };
+        s.src = url + '&callback=' + cb;
+        document.head.appendChild(s);
+      });
+    }
+
+    function fetchSharing(date) {
+      var url = API_BASE + '?api=sharing&date=' + encodeURIComponent(date) + '&_=' + Date.now();
+      return fetchJson(url, 15000)
+        .catch(function () { return fetchJson(url + '&r=1', 15000); })
+        .catch(function () { return jsonpJson(url, 15000); });
+    }
+
+    function loadSharing(date) {
+      sharingDate = date;
+      sharingLoading = true;
+      sharingError = '';
+      sharingItems = [];
+      openReplyId = '';
+      replyDraft = '';
+      hideShareNotice();
+      renderSharing();
+      fetchSharing(date)
+        .then(function (data) {
+          if (sharingDate !== date) return;
+          if (data && data.ok === false) {
+            throw new Error(data.error ? String(data.error) : '나눔을 불러오지 못했습니다.');
+          }
+          sharingItems = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+          sharingLoading = false;
+          renderSharing();
+        })
+        .catch(function (err) {
+          if (sharingDate !== date) return;
+          sharingLoading = false;
+          sharingError = '나눔을 불러오지 못했어요. ' + errText(err);
+          renderSharing();
+        });
+    }
+
+    function buildShareTree(items) {
+      var roots = [];
+      var byId = {};
+      for (var i = 0; i < items.length; i++) {
+        items[i]._replies = [];
+        byId[items[i].id] = items[i];
+      }
+      for (var j = 0; j < items.length; j++) {
+        var it = items[j];
+        if (it.parentId && byId[it.parentId]) byId[it.parentId]._replies.push(it);
+        else roots.push(it);
+      }
+      return roots;
+    }
+
+    function renderSharePost(post, liked) {
+      var replies = post._replies || [];
+      var isLiked = liked.indexOf(post.id) > -1;
+      var nameHint = shareAuthor.value.trim()
+        ? esc(shareAuthor.value.trim()) + ' 님으로 올라가요'
+        : '위에 이름을 입력해 주세요';
+      var html = '<article class="share-post" data-id="' + esc(post.id) + '">' +
+        '<div class="share-name">' + esc(post.author) + '</div>' +
+        '<div class="share-body">' + esc(post.text) + '</div>';
+      if (replies.length) {
+        html += '<div class="share-replies">' + replies.map(function (rep) {
+          return '<div class="share-reply" data-id="' + esc(rep.id) + '">' +
+            '<div class="share-name">' + esc(rep.author) + '</div>' +
+            '<div class="share-body">' + esc(rep.text) + '</div></div>';
+        }).join('') + '</div>';
+      }
+      html += '<div class="share-post-actions">' +
+        '<button type="button" class="pill-btn like-btn' + (isLiked ? ' liked' : '') + '" data-share-act="like" data-id="' + esc(post.id) + '" aria-pressed="' + (isLiked ? 'true' : 'false') + '">' +
+        (isLiked ? '♥' : '♡') + ' <span class="like-count">' + (Number(post.likes) || 0) + '</span></button>' +
+        '<button type="button" class="pill-btn reply-btn" data-share-act="reply-toggle" data-id="' + esc(post.id) + '">💬 답글</button>' +
+        '</div>';
+      if (openReplyId === post.id) {
+        html += '<div class="reply-form">' +
+          '<textarea maxlength="500" placeholder="답글을 남겨 주세요..." aria-label="답글 내용">' + esc(replyDraft) + '</textarea>' +
+          '<div class="reply-form-actions"><span class="hint">' + nameHint + '</span>' +
+          '<span class="reply-form-btns">' +
+          '<button type="button" class="reply-cancel" data-share-act="reply-cancel" data-id="' + esc(post.id) + '">취소</button>' +
+          '<button type="button" class="reply-submit" data-share-act="reply-submit" data-id="' + esc(post.id) + '">답글 올리기</button>' +
+          '</span></div></div>';
+      }
+      html += '</article>';
+      return html;
+    }
+
+    function renderSharing() {
+      if (!shareList) return;
+      var day = findDay(selectedDate);
+      if (shareDateTag) shareDateTag.textContent = day ? day.date : '';
+      if (sharingLoading) {
+        shareList.innerHTML = '<div class="share-empty">나눔을 불러오는 중...</div>';
         return;
       }
-      archiveView.innerHTML = items.map(function (x) {
-        return '<div class="archive-item" data-date="' + esc(x.day.date) + '">' +
-          '<div class="archive-head"><span>' + esc(x.day.date) + ' · ' + esc(x.day.title) +
-          ' (' + esc(x.day.ref) + ')</span><span>' + (x.done ? '✓ 완료' : '') + '</span></div>' +
-          '<div class="archive-body">' + esc(x.note || '(묵상 완료 체크만 기록됨)') + '</div></div>';
-      }).join('');
-      var nodes = archiveView.querySelectorAll('.archive-item');
-      for (var k = 0; k < nodes.length; k++) {
-        nodes[k].onclick = function () {
-          selectedDate = this.getAttribute('data-date');
-          showingArchive = false;
-          toggleArchive.classList.remove('active');
-          toggleArchive.textContent = '내 묵상 노트';
-          mainView.style.display = 'block';
-          archiveView.style.display = 'none';
-          renderDay();
-        };
+      if (sharingError) {
+        shareList.innerHTML = '<div class="share-empty">' + esc(sharingError) +
+          '<br><button type="button" class="pill-btn" id="shareRetry" style="margin-top:10px;">다시 불러오기</button></div>';
+        var rb = document.getElementById('shareRetry');
+        if (rb) rb.onclick = function () { loadSharing(selectedDate); };
+        return;
+      }
+      var roots = buildShareTree(sharingItems);
+      if (!roots.length) {
+        shareList.innerHTML = '<div class="share-empty">' + esc(day ? day.date : '') +
+          '의 첫 나눔을 남겨 보세요.<br>이 날짜에 올린 나눔과 답글이 함께 보여요.</div>';
+        return;
+      }
+      var liked = getLiked();
+      shareList.innerHTML = roots.map(function (post) { return renderSharePost(post, liked); }).join('');
+    }
+
+    function focusReplyTextarea(id) {
+      var nodes = shareList.querySelectorAll('.share-post');
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].getAttribute('data-id') === id) {
+          var ta = nodes[i].querySelector('.reply-form textarea');
+          if (ta) {
+            ta.focus();
+            try { ta.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+          }
+          return;
+        }
       }
     }
+
+    function findReplyFormEls(id) {
+      var nodes = shareList.querySelectorAll('.share-post');
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].getAttribute('data-id') === id) {
+          return { post: nodes[i], textarea: nodes[i].querySelector('.reply-form textarea'), button: nodes[i].querySelector('.reply-submit') };
+        }
+      }
+      return { post: null, textarea: null, button: null };
+    }
+
+    function submitSharing() {
+      if (sharingSubmitting) return;
+      var author = shareAuthor.value.replace(/\s+/g, ' ').trim();
+      var text = shareText.value.trim();
+      if (!author) { showShareNotice('이름을 입력해 주세요.', true); shareAuthor.focus(); return; }
+      if (!text) { showShareNotice('나눌 내용을 적어 주세요.', true); shareText.focus(); return; }
+      storeSet('qt_share_author', author);
+      sharingSubmitting = true;
+      shareSubmit.disabled = true;
+      shareSubmit.textContent = '올리는 중…';
+      hideShareNotice();
+      var date = sharingDate;
+      postAction({ action: 'add_sharing', date: date, author: author, text: text })
+        .then(function (data) {
+          sharingSubmitting = false;
+          shareSubmit.disabled = false;
+          shareSubmit.textContent = '나눔 올리기';
+          if (sharingDate !== date || !data || !data.item) return;
+          sharingItems.push(data.item);
+          openReplyId = '';
+          replyDraft = '';
+          shareText.value = '';
+          renderSharing();
+          showShareNotice('나눔이 올라갔어요.', false);
+        })
+        .catch(function (err) {
+          sharingSubmitting = false;
+          shareSubmit.disabled = false;
+          shareSubmit.textContent = '나눔 올리기';
+          showShareNotice('나눔을 올리지 못했어요. ' + errText(err), true);
+        });
+    }
+
+    function submitReply(id) {
+      if (replyBusyId) return;
+      var els = findReplyFormEls(id);
+      var author = shareAuthor.value.replace(/\s+/g, ' ').trim();
+      var text = els.textarea ? els.textarea.value.trim() : '';
+      if (!author) { showShareNotice('이름을 입력해 주세요.', true); shareAuthor.focus(); return; }
+      if (!text) { showShareNotice('답글 내용을 적어 주세요.', true); if (els.textarea) els.textarea.focus(); return; }
+      storeSet('qt_share_author', author);
+      replyBusyId = id;
+      if (els.button) { els.button.disabled = true; els.button.textContent = '올리는 중…'; }
+      var date = sharingDate;
+      postAction({ action: 'add_sharing', date: date, parentId: id, author: author, text: text })
+        .then(function (data) {
+          replyBusyId = '';
+          if (sharingDate !== date || !data || !data.item) return;
+          sharingItems.push(data.item);
+          openReplyId = '';
+          replyDraft = '';
+          renderSharing();
+          showShareNotice('답글이 올라갔어요.', false);
+        })
+        .catch(function (err) {
+          replyBusyId = '';
+          if (els.button) { els.button.disabled = false; els.button.textContent = '답글 올리기'; }
+          showShareNotice('답글을 올리지 못했어요. ' + errText(err), true);
+        });
+    }
+
+    function toggleLike(id) {
+      var liked = getLiked();
+      var idx = liked.indexOf(id);
+      var willLike = idx < 0;
+      var delta = willLike ? 1 : -1;
+      if (willLike) liked.push(id); else liked.splice(idx, 1);
+      saveLiked(liked);
+      var item = findShareItem(id);
+      if (item) item.likes = Math.max(0, (Number(item.likes) || 0) + delta);
+      renderSharing();
+      postAction({ action: 'toggle_like', id: id, delta: delta })
+        .then(function (data) {
+          var cur = findShareItem(id);
+          if (cur && data && typeof data.likes === 'number') {
+            cur.likes = data.likes;
+            renderSharing();
+          }
+        })
+        .catch(function (err) {
+          var l2 = getLiked();
+          var i2 = l2.indexOf(id);
+          if (willLike && i2 > -1) l2.splice(i2, 1);
+          else if (!willLike && i2 < 0) l2.push(id);
+          saveLiked(l2);
+          var cur = findShareItem(id);
+          if (cur) cur.likes = Math.max(0, (Number(cur.likes) || 0) - delta);
+          renderSharing();
+          showShareNotice('좋아요를 저장하지 못했어요. ' + errText(err), true);
+        });
+    }
+
+    shareList.addEventListener('click', function (e) {
+      var el = e.target;
+      var btn = (el && el.closest) ? el.closest('[data-share-act]') : null;
+      if (!btn) return;
+      var act = btn.getAttribute('data-share-act');
+      var id = btn.getAttribute('data-id');
+      if (act === 'like') { toggleLike(id); return; }
+      if (act === 'reply-toggle') {
+        if (openReplyId === id) { openReplyId = ''; replyDraft = ''; } else { openReplyId = id; replyDraft = ''; }
+        renderSharing();
+        if (openReplyId) focusReplyTextarea(id);
+        return;
+      }
+      if (act === 'reply-submit') { submitReply(id); return; }
+      if (act === 'reply-cancel') { openReplyId = ''; replyDraft = ''; renderSharing(); return; }
+    });
+
+    shareList.addEventListener('input', function (e) {
+      var el = e.target;
+      if (el && el.matches && el.matches('.reply-form textarea')) replyDraft = el.value;
+    });
+
+    shareList.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target && e.target.matches && e.target.matches('.reply-form textarea')) {
+        var btn = (e.target.closest ? e.target.closest('.share-post') : null);
+        var id = btn ? btn.getAttribute('data-id') : '';
+        if (id) { e.preventDefault(); submitReply(id); }
+      }
+    });
+
+    shareSubmit.addEventListener('click', submitSharing);
+    shareText.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submitSharing(); }
+    });
+    shareAuthor.addEventListener('input', function () {
+      storeSet('qt_share_author', shareAuthor.value.replace(/\s+/g, ' ').trim());
+    });
 
     document.getElementById('retryBtn').addEventListener('click', boot);
 
