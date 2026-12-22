@@ -1,0 +1,30 @@
+{
+  "name": "KYSPC 날샘 묵상",
+  "short_name": "KYSPC 날샘 묵상",
+  "description": "코이노스영생장로교회 날샘 묵상 — 오늘의 말씀과 설교 음성",
+  "lang": "ko",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#144A44",
+  "theme_color": "#144A44",
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png?v=icon1",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png?v=icon1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png?v=icon1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
