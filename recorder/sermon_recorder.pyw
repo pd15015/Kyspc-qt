@@ -7,6 +7,8 @@ KYSPC 설교 녹음기 — 방송실 Windows PC용 (모던 웹 UI · v2)
   · 녹음이 끝나면 `KYSPC 날샘 묵상` 앱의 구글 드라이브 `KYSPC_설교음성` 폴더에
     `YYYY-MM-DD.mp3` 이름으로 자동 업로드 (날샘 앱이 자동으로 연결)
   · 월~금 05:30~06:15 자동 녹음 예약 (요일·시간 수정 가능)
+  · 앱을 켜 둔 채 자정이 지나도 설교 날짜가 자동으로 '오늘'로 넘어감
+  · 앱을 켜면 입력 신호(레벨)를 자동으로 한 번 확인해 녹음 탭에 표시
   · 녹음 파일은 PC의 recordings 폴더에도 백업
 
 구조
@@ -44,7 +46,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # ---------------------------------------------------------------- 기본 설정
 
 APP_NAME = "KYSPC 설교 녹음기"
-APP_VERSION = "2.0"
+APP_VERSION = "2.1"
 HOST = "127.0.0.1"
 PORT = 17823
 PORT_TRIES = 10                 # 17823 이 다른 프로그램에 잡혀 있으면 17824~ 로 시도
@@ -194,6 +196,20 @@ def find_ffmpeg():
         if c and os.path.isfile(c):
             return c
     return exe   # PATH 에 있을 것으로 기대하고 그대로 시도
+
+
+def match_device_name(devices, want, alt=""):
+    """DirectShow 장치 목록에서 이름을 맞춘다: 정확한 이름 → 대체 이름(alt) 순."""
+    want = (want or "").strip()
+    alt = (alt or "").strip()
+    for d in devices or []:
+        if want and d.get("name") == want:
+            return d.get("name", ""), d.get("alt", "")
+    if alt:
+        for d in devices or []:
+            if d.get("alt") == alt:
+                return d.get("name", ""), d.get("alt", "")
+    return "", ""
 
 
 def ffmpeg_available(ffmpeg=None):
@@ -690,7 +706,7 @@ def _open_follow(url, data, timeout, headers):
             if not location:
                 raise UploadError("서버가 결과 주소를 주지 않았습니다 (HTTP %s)" % e.code)
             get_req = urllib.request.Request(location, headers={
-                "User-Agent": "kyspc-sermon-recorder/2.0"})
+                "User-Agent": "kyspc-sermon-recorder/" + APP_VERSION})
             resp2 = urllib.request.build_opener().open(get_req, timeout=timeout)
             return resp2.status, resp2.read()
         detail = (e.read() or b"")[:400].decode("utf-8", "replace")
@@ -719,7 +735,7 @@ def upload_audio(api_url, pin, date_str, file_path, sermon_title="", timeout=900
     try:
         status, raw = _open_follow(api_url, body, timeout, {
             "Content-Type": "application/json; charset=utf-8",
-            "User-Agent": "kyspc-sermon-recorder/2.0",
+            "User-Agent": "kyspc-sermon-recorder/" + APP_VERSION,
         })
     except urllib.error.URLError as e:
         raise UploadError("인터넷 연결을 확인해 주세요.\n%s" % e.reason)
@@ -745,7 +761,7 @@ def check_connection(api_url, timeout=60):
     try:
         status, raw = _open_follow(api_url, body, timeout, {
             "Content-Type": "application/json; charset=utf-8",
-            "User-Agent": "kyspc-sermon-recorder/2.0",
+            "User-Agent": "kyspc-sermon-recorder/" + APP_VERSION,
         })
     except urllib.error.URLError as e:
         raise UploadError("인터넷 연결을 확인해 주세요. (%s)" % e.reason)
@@ -930,15 +946,23 @@ class AppState(object):
         self.stopping = False
         self.uploading = False
         self.upload_stage = ""
-        self.current_date = date.today().strftime("%Y-%m-%d")
+        self._last_seen_today = date.today().strftime("%Y-%m-%d")
+        self.current_date = self._last_seen_today
         self.current_title = ""
+        self._custom_date = False        # 사용자가 직접 고른 날짜는 자정이 지나도 유지
         self.last_duration = 0.0
         self.last_upload = None
         self.devices = []
         self.devices_loading = False
         self.device_error = ""
         self.test = {"running": False, "level": None, "peak": None,
-                     "mean": None, "max": None, "error": "", "until": 0}
+                     "mean": None, "max": None, "error": "", "until": 0,
+                     "auto": False, "duration": 0}
+        # 앱을 켜면 첫 장치 목록이 준비된 뒤 한 번만 입력 신호를 자동으로 확인한다
+        self.startup_test_delay = 1.0
+        self.startup_test_seconds = 3
+        self._startup_test_started = False
+        self._startup_test_done = False
         self.logs = deque(maxlen=500)
         self.stop_event = threading.Event()
         self.started = datetime.now()
@@ -961,6 +985,33 @@ class AppState(object):
         except Exception:
             pass
 
+    # --- 날짜 자동 넘김 ---------------------------------------------
+    def _rollover_date_if_needed(self, now=None):
+        """앱을 끄지 않고 자정이 지나면 설교 날짜를 '오늘'로 자동으로 넘긴다.
+        녹음·업로드 중에는 건드리지 않고(끝난 뒤 다음 검사에서 넘김),
+        사용자가 직접 고른 날짜(_custom_date)는 유지한다.
+        """
+        today = (now or datetime.now()).strftime("%Y-%m-%d")
+        changed = False
+        prev = ""
+        with self.lock:
+            if today == self._last_seen_today:
+                return False
+            if self.recorder or self.uploading or self.stopping:
+                return False
+            prev_today = self._last_seen_today
+            self._last_seen_today = today
+            if not self._custom_date and (not self.current_date
+                                          or self.current_date <= prev_today):
+                prev = self.current_date or "(없음)"
+                self.current_date = today
+                self.current_title = ""
+                changed = True
+        if changed:
+            self.log("날짜 자동 변경: %s → %s (자정이 지나 오늘 날짜로 넘어갔습니다)"
+                     % (prev, today))
+        return changed
+
     # --- 장치 -------------------------------------------------------
     def refresh_devices_async(self):
         with self.lock:
@@ -980,6 +1031,7 @@ class AppState(object):
                 self.device_error = error
             if error:
                 self.log("장치 목록을 읽지 못했습니다: %s" % error)
+                self.schedule_startup_input_test()
                 return
             self._apply_devices(devices)
 
@@ -990,7 +1042,8 @@ class AppState(object):
         with self.lock:
             self.devices = devices
             want = (self.cfg.get("device") or "").strip()
-            picked = want if want in names else ""
+            alt = (self.cfg.get("alt_device") or "").strip()
+            picked, _palt = match_device_name(devices, want, alt)
             if not picked and names:
                 # '마이크'가 아닌 장치(믹서/라인 입력)를 먼저 고른다
                 best = max(names, key=device_score)
@@ -1011,6 +1064,47 @@ class AppState(object):
             self.log("입력 장치 %d개: %s" % (len(names), ", ".join(names)))
         else:
             self.log("오디오 입력 장치를 찾지 못했습니다. 믹서/USB 오디오 연결을 확인하세요.")
+        self.schedule_startup_input_test()
+
+    def resolve_device(self, force_rescan=False, timeout=10):
+        """지금 녹음에 쓸 입력 장치 이름. 케이블을 새로 꽂아 DirectShow 목록이
+        바뀌었으면 한 번 다시 읽어 정확한 이름 → 대체 이름(alt) 순으로 맞춘다."""
+        with self.lock:
+            want = (self.cfg.get("device") or "").strip()
+            alt = (self.cfg.get("alt_device") or "").strip()
+            devices = list(self.devices)
+        found, found_alt = match_device_name(devices, want, alt)
+        if found and not force_rescan:
+            self._adopt_device(found, found_alt, want)
+            return found
+        fresh = []
+        try:
+            fresh = list_audio_devices(self.ffmpeg, timeout=timeout)
+        except Exception as e:
+            self.log("장치 목록을 다시 읽지 못했습니다: %s" % e)
+        if fresh:
+            with self.lock:
+                self.devices = fresh
+                self.device_error = ""
+            found, found_alt = match_device_name(fresh, want, alt)
+        if found:
+            self._adopt_device(found, found_alt, want)
+            return found
+        return ""
+
+    def _adopt_device(self, found, found_alt, want=""):
+        if not found:
+            return
+        with self.lock:
+            if found != self.cfg.get("device"):
+                self.log("입력 장치를 다시 찾았습니다: %s → %s"
+                         % (want or "(없음)", found))
+                self.cfg["device"] = found
+                self.cfg["alt_device"] = found_alt
+                try:
+                    save_config(self.cfg)
+                except Exception as e:
+                    self.log("설정 저장 실패: %s" % e)
 
     def set_device(self, name):
         name = (name or "").strip()
@@ -1019,6 +1113,11 @@ class AppState(object):
             for d in self.devices:
                 if d["name"] == name:
                     self.cfg["alt_device"] = d.get("alt", "")
+            # 다른 장치를 고르면 이전 장치의 테스트 결과는 버린다
+            if not self.test.get("running") and not self.recorder:
+                self.test = {"running": False, "level": None, "peak": None,
+                             "mean": None, "max": None, "error": "", "until": 0,
+                             "auto": False, "duration": 0}
         save_config(self.cfg)
         if self.recorder:
             self.log("장치를 바꿨습니다. 다음 녹음부터 적용됩니다: %s" % name)
@@ -1026,16 +1125,27 @@ class AppState(object):
             self.log("입력 장치 선택: %s" % name)
 
     # --- 입력 테스트 ------------------------------------------------
-    def input_test_async(self):
+    def input_test_async(self, duration=5, auto=False, rescan=False):
+        try:
+            seconds = float(duration)
+        except Exception:
+            seconds = 5.0
+        seconds = max(1.0, min(15.0, seconds))
         with self.lock:
             if self.test.get("running"):
                 raise ApiError("이미 입력 테스트 중입니다.")
+            if self.recorder:
+                raise ApiError("녹음 중에는 입력 테스트를 할 수 없습니다.")
+            if self.uploading or self.stopping:
+                raise ApiError("업로드가 끝난 뒤에 입력 테스트를 해 주세요.")
             device = (self.cfg.get("device") or "").strip()
             if not device:
                 raise ApiError("먼저 입력 장치를 골라 주세요.")
             self.test = {"running": True, "level": None, "peak": None, "mean": None,
-                         "max": None, "error": "", "until": time.time() + 5}
-        self.log("입력 테스트: 5초 동안 소리를 재는 중…")
+                         "max": None, "error": "", "until": time.time() + seconds,
+                         "auto": bool(auto), "duration": seconds}
+        self.log(("자동 입력 확인: " if auto else "입력 테스트: ")
+                 + "%d초 동안 소리를 재는 중…" % int(round(seconds)))
 
         def on_level(db):
             with self.lock:
@@ -1044,9 +1154,38 @@ class AppState(object):
                     self.test["peak"] = db
 
         def work():
+            dev = device
+            if rescan:
+                # 케이블을 다시 꽂은 직후 — 장치 목록을 새로 읽어 이름을 맞춘다
+                with self.lock:
+                    want = (self.cfg.get("device") or "").strip()
+                    alt = (self.cfg.get("alt_device") or "").strip()
+                try:
+                    fresh = list_audio_devices(self.ffmpeg, timeout=12)
+                except Exception as e:
+                    fresh = []
+                    self.log("장치 목록을 다시 읽지 못했습니다: %s" % e)
+                if fresh:
+                    with self.lock:
+                        self.devices = fresh
+                        self.device_error = ""
+                    found, found_alt = match_device_name(fresh, want, alt)
+                    if found:
+                        dev = found
+                        with self.lock:
+                            if found != self.cfg.get("device"):
+                                self.log("입력 장치를 다시 찾았습니다: %s → %s"
+                                         % (want or "(없음)", found))
+                            self.cfg["device"] = found
+                            self.cfg["alt_device"] = found_alt
+                            try:
+                                save_config(self.cfg)
+                            except Exception:
+                                pass
             result, error = None, ""
             try:
-                result = input_test(self.ffmpeg, device, seconds=5, on_level=on_level)
+                result = input_test(self.ffmpeg, dev, seconds=int(round(seconds)),
+                                    on_level=on_level)
             except Exception as e:
                 error = str(e)
             with self.lock:
@@ -1066,12 +1205,54 @@ class AppState(object):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def schedule_startup_input_test(self, delay=None):
+        """앱을 켜고 처음 장치 목록을 읽었을 때, 잠깐 뒤 한 번만 입력 신호를 확인한다."""
+        with self.lock:
+            if self._startup_test_started:
+                return False
+            self._startup_test_started = True
+            wait = self.startup_test_delay if delay is None else delay
+
+        def work():
+            try:
+                if wait and wait > 0:
+                    time.sleep(wait)
+                with self.lock:
+                    busy = bool(self.recorder or self.uploading or self.stopping)
+                    running = bool(self.test.get("running"))
+                    has_devices = bool(self.devices)
+                    device = (self.cfg.get("device") or "").strip()
+                if not self.ffmpeg_ok:
+                    return
+                if not has_devices:
+                    if not busy and not running:
+                        with self.lock:
+                            self.test = {"running": False, "level": None,
+                                         "peak": None, "mean": None, "max": None,
+                                         "error": "오디오 입력 장치를 찾지 못했습니다. "
+                                                  "케이블을 다시 꽂아 보세요.",
+                                         "until": 0, "auto": True, "duration": 0}
+                    return
+                if busy or running or not device:
+                    return
+                self.input_test_async(duration=self.startup_test_seconds, auto=True)
+            except Exception as e:
+                self.log("자동 입력 확인을 시작하지 못함: %s" % e)
+            finally:
+                with self.lock:
+                    self._startup_test_done = True
+
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
     # --- 녹음 -------------------------------------------------------
     def start(self, date_str=None, title="", auto=False):
         with self.ctrl:
             return self._start(date_str, title, auto)
 
     def _start(self, date_str=None, title="", auto=False):
+        self._rollover_date_if_needed()
+        today = date.today().strftime("%Y-%m-%d")
         with self.lock:
             if self.recorder:
                 raise ApiError("이미 녹음 중입니다.")
@@ -1079,6 +1260,8 @@ class AppState(object):
                 raise ApiError("녹음을 마무리하는 중입니다. 잠시만 기다려 주세요.")
             if self.uploading:
                 raise ApiError("업로드가 끝난 뒤에 시작해 주세요.")
+            if self.test.get("running"):
+                raise ApiError("입력 신호를 확인하는 중입니다. 잠시 후 다시 눌러 주세요.")
             device = (self.cfg.get("device") or "").strip()
             if not device:
                 raise ApiError("입력 장치를 먼저 골라 주세요. (⚙️ 장치·설정 탭)")
@@ -1088,18 +1271,39 @@ class AppState(object):
                 checked = validate_date(date_str)
                 if not checked:
                     raise ApiError("날짜를 YYYY-MM-DD 형식으로 적어 주세요.\n예: %s"
-                                   % date.today().strftime("%Y-%m-%d"))
+                                   % today)
                 date_str = checked
             else:
-                date_str = date.today().strftime("%Y-%m-%d")
+                date_str = today
             self.current_date = date_str
             self.current_title = (title or "").strip()[:120]
+            self._custom_date = bool(date_str != today)
+            self._last_seen_today = today
+        # 케이블을 새로 꽂아 목록이 살짝 바뀌었을 수 있으니 이름을 다시 맞춘다
+        resolved = self.resolve_device()
+        if resolved:
+            device = resolved
         rec = Recorder(self.ffmpeg, device, date_str)
+        err = None
         try:
             rec.start()
         except Exception as e:
-            self.log("녹음 시작 실패: %s" % e)
-            raise ApiError(str(e))
+            err = e
+        if err is not None:
+            # 한 번 더 목록을 새로 읽어(정확한 이름 → 대체 이름) 다른 장치로 재시도
+            retry = self.resolve_device(force_rescan=True)
+            if retry and retry != device:
+                self.log("입력 장치를 다시 잡아 봅니다: %s → %s" % (device, retry))
+                rec = Recorder(self.ffmpeg, retry, date_str)
+                try:
+                    rec.start()
+                    device = retry
+                    err = None
+                except Exception as e2:
+                    err = e2
+        if err is not None:
+            self.log("녹음 시작 실패: %s" % err)
+            raise ApiError(str(err))
         with self.lock:
             self.recorder = rec
             self.auto_mode = bool(auto)
@@ -1197,6 +1401,7 @@ class AppState(object):
 
     def save_file_from_browser(self, tmp_path, filename, date_param, title=""):
         """브라우저에서 올린 원본 파일을 받아 저장 → 업로드까지 이어서 처리."""
+        self._rollover_date_if_needed()
         with self.lock:
             if self.recorder:
                 raise ApiError("녹음 중에는 기존 파일을 올릴 수 없습니다.")
@@ -1214,6 +1419,7 @@ class AppState(object):
             self.upload_stage = "converting"
             self.current_date = date_str
             self.current_title = (title or "").strip()[:120]
+            self._custom_date = False     # 파일에서 읽은 날짜는 자정 지나면 오늘로 넘어가게
         self.log("기존 파일 올리기: %s → %s" % (name, date_str))
 
         def work():
@@ -1361,6 +1567,7 @@ class AppState(object):
 
     def _tick(self):
         now = datetime.now()
+        self._rollover_date_if_needed(now)
         with self.lock:
             sch = dict(self.cfg.get("schedule") or {})
             rec = self.recorder
@@ -1381,6 +1588,8 @@ class AppState(object):
             return
         if rec or self.uploading or self.stopping:
             return
+        if self.test.get("running"):
+            return                      # 입력 확인 중에는 자동 녹음을 잠깐 미룬다
         if should_auto_start(sch, now, self.cfg.get("last_auto_date")):
             with self.lock:
                 self.cfg["last_auto_date"] = now.strftime("%Y-%m-%d")
@@ -1398,6 +1607,7 @@ class AppState(object):
     # --- 화면용 상태 -------------------------------------------------
     def snapshot(self):
         now = datetime.now()
+        self._rollover_date_if_needed(now)
         with self.lock:
             rec = self.recorder
             if self.stopping:
@@ -1448,7 +1658,10 @@ class AppState(object):
                     "max": self.test.get("max"),
                     "error": self.test.get("error") or "",
                     "remaining": max(0, round(self.test.get("until", 0) - time.time(), 1)),
+                    "auto": bool(self.test.get("auto")),
                 },
+                "startupTestPending": bool(self._startup_test_started
+                                            and not self._startup_test_done),
                 "uploading": self.uploading,
                 "uploadStage": self.upload_stage,
                 "lastUpload": self.last_upload,
@@ -1660,7 +1873,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.st.refresh_devices_async()
                 return self._json({"ok": True})
             if path == "/api/input-test":
-                self.st.input_test_async()
+                try:
+                    data = self._read_json()
+                except ApiError:
+                    data = {}
+                try:
+                    dur = float(data.get("duration") or 5)
+                except Exception:
+                    dur = 5.0
+                dur = max(1.0, min(15.0, dur))
+                self.st.input_test_async(duration=dur,
+                                         rescan=bool(data.get("rescan")))
                 return self._json({"ok": True, "state": self.st.snapshot()})
             if path == "/api/schedule":
                 data = self._read_json()
@@ -1883,6 +2106,29 @@ select option{background:#0f172a;color:#e8eefc}
 .hint{display:none;font-size:11.5px;color:#fcd34d;text-align:center;margin-top:-2px}
 .hint.on{display:block}
 .btn.gone{display:none}
+.flabel{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.todaycue{border:0;background:rgba(99,102,241,.22);color:#cdd1ff;font:inherit;font-size:10.5px;font-weight:800;
+  padding:2px 7px;border-radius:999px;cursor:pointer;line-height:1.45;letter-spacing:0}
+.todaycue:hover{background:rgba(99,102,241,.38)}
+.todaycue[hidden]{display:none}
+/* ---------- input status ---------- */
+.instatus{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;
+  border:1px solid;font-size:11.5px;font-weight:700;line-height:1.35;letter-spacing:-.01em}
+.instatus[hidden]{display:none}
+.instatus .iico{font-size:13px;line-height:1;flex:0 0 auto}
+.instatus .itext{flex:1 1 auto;min-width:0}
+.instatus .idb{flex:0 0 auto;font-variant-numeric:tabular-nums;font-weight:800;opacity:.9;white-space:nowrap}
+.instatus .idb[hidden]{display:none}
+.instatus .iret{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;
+  font:inherit;font-size:11px;font-weight:800;padding:5px 8px;border-radius:8px;cursor:pointer;
+  flex:0 0 auto;white-space:nowrap;transition:.15s}
+.instatus .iret:hover{background:rgba(255,255,255,.16)}
+.instatus .iret:disabled{opacity:.45;cursor:default}
+.instatus .iret[hidden]{display:none}
+.instatus.ok{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.3);color:#c2f2d6}
+.instatus.check{background:rgba(99,102,241,.13);border-color:rgba(99,102,241,.34);color:#d3d6ff}
+.instatus.warn{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.34);color:#fde1a9}
+.instatus.err{background:rgba(244,63,94,.1);border-color:rgba(244,63,94,.34);color:#ffd0d7}
 /* ---------- schedule ---------- */
 .switch{position:relative;display:inline-block;width:44px;height:25px;flex:0 0 auto}
 .switch input{opacity:0;width:100%;height:100%;margin:0;cursor:pointer;position:absolute;z-index:2}
@@ -2000,11 +2246,18 @@ select option{background:#0f172a;color:#e8eefc}
 
       <div class="card">
         <div class="grid2">
-          <label class="field"><span>설교 날짜</span>
+          <label class="field"><span class="flabel"><span>설교 날짜</span><button type="button" class="todaycue" id="todayBtn" hidden>오늘로</button></span>
             <input type="date" id="dateInput"></label>
           <label class="field"><span>설교 제목 <em>선택</em></span>
             <input type="text" id="titleInput" maxlength="120" placeholder="예: 마가복음 1장"></label>
         </div>
+      </div>
+
+      <div class="instatus check" id="inputBanner" hidden>
+        <span class="iico" id="inputIco">🎚️</span>
+        <span class="itext" id="inputText">입력 신호 확인 중…</span>
+        <span class="idb" id="inputDb" hidden></span>
+        <button class="iret" id="inputRetry" type="button" hidden>다시 테스트</button>
       </div>
 
       <div class="actions">
@@ -2119,7 +2372,8 @@ function $(s){return document.querySelector(s)}
 function $$(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
 var S={state:null, at:0, tab:"record", dirty:false, uploadPct:null,
        devicesKey:null, logKey:"", pinSet:false, lastTestAt:0, online:true,
-       logPinned:true};
+       logPinned:true, metaInit:false, userEditedDate:false, lastDate:"", lastDay:"",
+       lastTitle:""};
 
 function apiGet(path){
   return fetch(path,{method:"GET",headers:{}}).then(readJson);
@@ -2274,7 +2528,8 @@ function renderButtons(s){
       busy=(s.status==="uploading"||s.status==="stopping"),
       hasDev=!!s.device;
   var start=$("#startBtn");
-  start.disabled = !(s.status==="idle") || !hasDev;
+  var testing=!!(s.test && s.test.running);
+  start.disabled = !(s.status==="idle") || !hasDev || testing;
   start.textContent = busy? "⏳ 처리 중…" : "🔴 녹음 시작";
   // 녹음 중에는 큰 시작 버튼을 감추고 일시정지·끝 버튼만 남긴다
   start.classList.toggle("gone", rec || paused || s.status==="stopping");
@@ -2290,23 +2545,88 @@ function renderButtons(s){
   $("#fileInput").disabled = $("#fileBtn").disabled;
 }
 
+function syncTodayCue(s){
+  var d=$("#dateInput"), b=$("#todayBtn");
+  if(!d||!b){return}
+  var today=(s&&s.today)||"";
+  b.hidden = !(today && d.value && d.value!==today);
+}
+
 function renderMeta(s){
   var d=$("#dateInput"), ti=$("#titleInput");
+  var sd=s.date||"", st=s.today||sd;
   if(!S.metaInit){
-    S.metaInit=true; S.lastDate=s.date; S.lastTitle=s.title;
-    if(s.date){d.value=s.date}
+    S.metaInit=true; S.lastDate=sd; S.lastDay=st; S.lastTitle=s.title||"";
+    if(sd){d.value=sd}
     if(s.title){ti.value=s.title}
+    syncTodayCue(s);
     return;
   }
-  // 서버 쪽에서 날짜·제목이 바뀐 경우(자동 녹음 시작 등)에만 입력칸을 맞춘다.
-  if(s.date && s.date!==S.lastDate){
-    S.lastDate=s.date;
-    if(document.activeElement!==d){d.value=s.date}
+  // 자정이 지나 서버 날짜가 '오늘'로 넘어가면 화면의 날짜 칸도 따라 바꾼다.
+  // (사용자가 날짜 칸에 입력 중이거나 직접 고른 날짜가 남아 있으면 건드리지 않는다)
+  var dayChanged=!!(st && S.lastDay && st!==S.lastDay);
+  if(st && st!==S.lastDay){S.lastDay=st}
+  if(dayChanged){S.userEditedDate=false}
+  if(sd && sd!==S.lastDate && document.activeElement!==d && (dayChanged || !S.userEditedDate)){
+    d.value=sd; S.lastDate=sd;
   }
   if((s.title||"")!==(S.lastTitle||"")){
     S.lastTitle=s.title||"";
     if(document.activeElement!==ti){ti.value=S.lastTitle}
   }
+  syncTodayCue(s);
+}
+
+function renderInputStatus(s){
+  var el=$("#inputBanner"), ico=$("#inputIco"), txt=$("#inputText"),
+      db=$("#inputDb"), retry=$("#inputRetry");
+  if(!el){return}
+  var t=s.test||{}, ff=(s.ffmpeg||{}).ok;
+  var hasDevs=(s.devices||[]).length>0;
+  var idle=(s.status==="idle");
+  var cls="check", ic="🎚️", msg="입력 신호 확인 중…", dbtxt="", showRetry=false;
+  var hasMax=(t.max!==null&&t.max!==undefined);
+  var hasMean=(t.mean!==null&&t.mean!==undefined);
+  if(ff===false){
+    cls="err"; ic="⚠️"; msg="ffmpeg 를 찾지 못했습니다 — install.bat 을 실행해 주세요";
+  }else if(t.running){
+    cls="check"; ic="🎚️"; msg="입력 신호 확인 중…";
+    dbtxt=(t.remaining>0? Math.max(1,Math.ceil(t.remaining))+"초" : "");
+  }else if(s.deviceError){
+    cls="err"; ic="⚠️";
+    msg="장치 목록을 읽지 못했어요 — "+String(s.deviceError).replace(/\n/g," ");
+    showRetry=true;
+  }else if(s.devicesLoading && !hasDevs){
+    cls="check"; ic="🎚️"; msg="입력 장치를 찾는 중…";
+  }else if(!hasDevs){
+    cls="warn"; ic="🔌"; msg="입력 장치를 찾지 못했어요 — 케이블을 다시 꽂아 보세요";
+    showRetry=true;
+  }else if(t.error){
+    cls="err"; ic="⚠️"; msg="입력 확인 실패 — "+String(t.error).replace(/\n/g," ");
+    showRetry=true;
+  }else if(hasMax || hasMean){
+    var mx=Number(hasMax? t.max : t.mean);
+    if(isFinite(mx) && mx < -45){
+      cls="warn"; ic="🔌"; msg="소리가 거의 없어요 — 케이블을 다시 꽂아 보세요";
+      dbtxt="최대 "+Math.round(mx)+" dB"; showRetry=true;
+    }else{
+      cls="ok"; ic="✅"; msg="입력 정상";
+      dbtxt="최대 "+Math.round(mx)+" dB"; showRetry=true;
+    }
+  }else if(s.startupTestPending){
+    cls="check"; ic="🎚️"; msg="입력 신호 확인 중…";
+  }else{
+    cls="warn"; ic="🎚️"; msg="입력 신호를 아직 확인하지 않았어요";
+    showRetry=true;
+  }
+  el.hidden=false;
+  el.className="instatus "+cls;
+  ico.textContent=ic;
+  txt.textContent=msg;
+  db.textContent=dbtxt;
+  db.hidden=!dbtxt;
+  retry.hidden=!(showRetry && idle);
+  retry.disabled=!!t.running;
 }
 
 function renderUpload(s){
@@ -2422,6 +2742,7 @@ function render(){
   if(!s){return}
   try{
     renderBadge(s); renderTimer(s); renderButtons(s); renderMeta(s);
+    renderInputStatus(s);
     renderUpload(s); renderSchedule(s); renderSettings(s); renderLogs(s);
   }catch(e){ if(window.console){console.error(e)} }
 }
@@ -2457,7 +2778,8 @@ function act(promise, okMsg){
 
 $("#startBtn").addEventListener("click",function(){
   var btn=this; btn.disabled=true;
-  act(apiPost("/api/start",{date:$("#dateInput").value, title:$("#titleInput").value}),
+  var dv=$("#dateInput").value || ((S.state&&S.state.date)||"");
+  act(apiPost("/api/start",{date:dv, title:$("#titleInput").value}),
       "녹음을 시작했습니다")
     .catch(function(){}).then(function(){refresh()});
 });
@@ -2479,6 +2801,33 @@ $("#stopBtn").addEventListener("click",function(){
 });
 
 $("#fileBtn").addEventListener("click",function(){$("#fileInput").click()});
+$("#dateInput").addEventListener("input",function(){
+  var s=S.state||{};
+  S.userEditedDate = !!(this.value && s.today && this.value!==s.today);
+  syncTodayCue(s);
+});
+$("#dateInput").addEventListener("change",function(){
+  var s=S.state||{};
+  S.userEditedDate = !!(this.value && s.today && this.value!==s.today);
+  syncTodayCue(s);
+});
+$("#todayBtn").addEventListener("click",function(e){
+  e.preventDefault(); e.stopPropagation();
+  var s=S.state||{};
+  var d=$("#dateInput");
+  if(s.today){d.value=s.today; S.lastDate=s.today}
+  S.userEditedDate=false;
+  syncTodayCue(s);
+});
+$("#inputRetry").addEventListener("click",function(){
+  var btn=this; btn.disabled=true;
+  apiPost("/api/input-test",{duration:3, rescan:true}).then(function(j){
+    if(j && j.state){S.state=j.state; S.at=performance.now(); render()}
+  }).catch(function(e){
+    toast(e.message||"입력 확인을 시작하지 못했습니다","err");
+    refresh();
+  });
+});
 $("#fileInput").addEventListener("change",function(e){
   var f=e.target.files&&e.target.files[0];
   e.target.value="";
@@ -2574,7 +2923,7 @@ $("#refreshBtn").addEventListener("click",function(){
 
 $("#testBtn").addEventListener("click",function(){
   $("#testResult").textContent="소리를 재는 중…";
-  act(apiPost("/api/input-test",{}), null).catch(function(){});
+  act(apiPost("/api/input-test",{duration:5, rescan:true}), null).catch(function(){});
 });
 
 $("#connBtn").addEventListener("click",function(){
@@ -2618,6 +2967,8 @@ $("#logBox").addEventListener("scroll", function(){
 });
 buildMeter($("#meter"),20);
 buildMeter($("#testMeter"),24);
+window.addEventListener("focus",function(){refresh()});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){refresh()}});
 refresh();
 setInterval(refresh,600);
 // 타이머만 250ms 마다 부드럽게 갱신(전체 다시 그리기는 상태가 바뀔 때만)
@@ -2644,7 +2995,7 @@ def probe_health(port, timeout=2.0):
     """그 포트에 우리 앱이 떠 있는지 확인. 떠 있으면 응답 dict."""
     try:
         req = urllib.request.Request("http://%s:%d/api/health" % (HOST, port),
-                                     headers={"User-Agent": "kyspc-sermon-recorder/2.0"})
+                                     headers={"User-Agent": "kyspc-sermon-recorder/" + APP_VERSION})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.loads((r.read() or b"{}").decode("utf-8", "replace"))
         if data.get("app") == APP_NAME:
